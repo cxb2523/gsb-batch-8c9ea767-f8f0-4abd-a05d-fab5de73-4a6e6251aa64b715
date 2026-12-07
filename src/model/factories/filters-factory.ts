@@ -132,7 +132,7 @@ const FiltersFactory = {
      deserialize( filters: any = {} ): Filters {
         const serializedVersion = filters.fv ?? 1;
 
-        if ( serializedVersion === 1 ) {
+        if ( serializedVersion < 2 ) {
             migrateLegacyContrast( filters ); // contrast did not support half-way neutral position and negative filtering
             if ( filters.hh !== undefined ) {
                 migrateLegacyHSL( filters ); // HSL values were not in normalised range (note HSL was added later, hence null check)

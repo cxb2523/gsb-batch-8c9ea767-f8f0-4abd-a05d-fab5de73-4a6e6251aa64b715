@@ -44,9 +44,9 @@ export type RenderJob = {
 };
 
 export type FilterWorkerMessageData = {
-    cmd: "reserve" | "initWasm" | "filter" | "filterWasm";
+    cmd: "reserve" | "release" | "initWasm" | "filter" | "filterWasm";
     id?: number; // only on "filter" and "filterWasm" (see RenderResult.jobId)
-    sourceId?: string; // only on "reserve" and optionally on "filter"
+    sourceId?: string; // only on "reserve", "release" and optionally on "filter"
     imageData?: ImageData; // only on "reserve", "filter" and "filterWasm" cmd types
     filters?: Filters; // only on "filter" and "filterWasm" cmd types
     wasmUrl?: string; // only on "initWasm" cmd types

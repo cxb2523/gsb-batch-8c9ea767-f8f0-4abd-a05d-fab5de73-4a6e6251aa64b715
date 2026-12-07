@@ -20,18 +20,13 @@
  * IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
  * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-import { denormalise } from "@/definitions/filter-ranges";
 import { type Filters } from "@/model/types/filters";
-import FiltersFactory from "@/model/factories/filters-factory";
-import { type WasmFilterInstance } from "@/utils/wasm-util";
-import { applyAdjustments } from "@/rendering/filters/adjustments";
-import { applyBlur } from "@/rendering/filters/blur";
-import { applyDuotone } from "@/rendering/filters/duotone";
-import { applyWhiteBalance } from "@/rendering/filters/white-balance";
-import { applyHSL } from "@/rendering/filters/hsl";
 import { type FilterWorkerMessageData, type FilterWorkerMessageResult } from "@/rendering/types";
-import { imageDataAsFloat } from "@/utils/wasm-util";
-import wasmJs from "@/wasm/bin/filters.js";
+import { type WasmFilterInstance, instantiateWasmFilters } from "@/utils/wasm-util";
+import { renderFilters, renderFiltersWasm } from "@/rendering/filters/pipeline";
+import {
+    getReservedSource, releaseSource, reserveSource
+} from "@/rendering/filters/source-cache";
 
 // @todo: should be WorkerGlobalScope
 declare const self: WindowOrWorkerGlobalScope & {
@@ -39,14 +34,11 @@ declare const self: WindowOrWorkerGlobalScope & {
     addEventListener( type: "message", listener: ( event: MessageEvent<FilterWorkerMessageData> ) => void, options?: boolean | AddEventListenerOptions ): void;
 };
 
-const defaultFilters = FiltersFactory.create();
 let wasmInstance: WasmFilterInstance;
-
-const persistedSources: Map<string, ImageData> = new Map(); // mapped by source (Layer) id
+let wasmReady: Promise<void> | undefined;
 
 self.addEventListener( "message", async ({ data }: MessageEvent<FilterWorkerMessageData> ): Promise<void> => {
     const { id, cmd } = data;
-    let pixelData: Uint8ClampedArray;
 
     switch ( cmd ) {
 
@@ -54,18 +46,25 @@ self.addEventListener( "message", async ({ data }: MessageEvent<FilterWorkerMess
         // as it will load the WASM binary
 
         case "initWasm":
-            const wasm   = await fetch( data.wasmUrl );
-            const bytes  = await wasm.arrayBuffer();
-            wasmInstance = await wasmJs({
-                wasmBinary: bytes
-            });
-            self.postMessage({ cmd: "ready" });
+            wasmReady = ( async (): Promise<void> => {
+                const wasm   = await fetch( data.wasmUrl );
+                const bytes  = await wasm.arrayBuffer();
+                wasmInstance = await instantiateWasmFilters( bytes );
+                self.postMessage({ cmd: "ready" });
+            })();
             break;
 
         // persist an ImageData Object (saves transport overhead on repeated calls)
 
         case "reserve":
-            persistedSources.set( data.sourceId, data.imageData );
+            reserveSource( data.sourceId!, data.imageData! );
+            break;
+
+        // release a reserved source when its Layer is deleted (a subsequent
+        // render must never reuse the retired source)
+
+        case "release":
+            releaseSource( data.sourceId! );
             break;
 
         // run the filter operation on a {ImageData} object
@@ -75,7 +74,8 @@ self.addEventListener( "message", async ({ data }: MessageEvent<FilterWorkerMess
 
         case "filterWasm":
             try {
-                pixelData = renderFiltersWasm( data.imageData, data.filters );
+                await wasmReady; // WASM module must be instantiated before filtering
+                const pixelData = renderFiltersWasmJob( data );
                 // @ts-expect-error no overload matches this call (on Transferable)
                 self.postMessage({ cmd: "complete", id, pixelData }, [ pixelData.buffer ]);
             } catch ( error ) {
@@ -85,8 +85,7 @@ self.addEventListener( "message", async ({ data }: MessageEvent<FilterWorkerMess
 
         case "filter":
             try {
-                const source = data.sourceId ? persistedSources.get( data.sourceId ) : data.imageData;
-                pixelData = renderFilters( source, data.imageData, data.filters );
+                const pixelData = renderFiltersJob( data );
                 self.postMessage({ cmd: "complete", id, pixelData }, { transfer: [ pixelData.buffer ] });
             } catch ( error ) {
                 self.postMessage({ cmd: "error", id, error });
@@ -97,75 +96,34 @@ self.addEventListener( "message", async ({ data }: MessageEvent<FilterWorkerMess
 
 /* internal methods */
 
-function renderFilters( inputData: ImageData, outputData: ImageData, filters: Filters ): Uint8ClampedArray {
-    if ( inputData.width !== outputData.width || inputData.height !== outputData.height ) {
-        throw new Error( "Incompatible input and output buffer sizes" );
-    }
-    let input = inputData.data;
-    const output = outputData.data;
-
-    // white balance comes first
-
-    if ( filters.quick.whiteBalance ) {
-        applyWhiteBalance( input, output );
-        input = output; // as a filter has been applied, subsequent filters will use the filtered output as input
-    }
-    // adjustments are always executed, even when the filter configurations makes
-    // the effect application a no-op, it will sync the input and output buffers cheaply
-    // without needing a clone operation on filtering start (necessary in case alpha values were adjusted
-    // in a previous run, for instance by the more extreme blur settings)
-
-    applyAdjustments( input, output, filters );
-    input = output; // from this point on, all filters will take affected output as input
-
-    if ( filters.hsl.hue !== 0 || filters.hsl.sat !== 0 || filters.hsl.lightness !== 0 ) {
-        applyHSL( input, output, filters.hsl.hue, filters.hsl.sat, filters.hsl.lightness );
-    }
-
-    if ( filters.duotone.enabled ) {
-        applyDuotone( input, output, filters.duotone.color1, filters.duotone.color2 );
-    }
-    
-    if ( filters.blur > 0 ) {
-        applyBlur( input, output, outputData.width, outputData.height, filters.blur );
-    }
-    return output;
+/**
+ * Resolves the source pixels for a job. When a source has been reserved for
+ * the given Layer id, the reserved (current) source is used as input (so
+ * filtering always starts from the original pixels and never from a previous
+ * filtered output). When the reservation is missing (e.g. the Layer was
+ * deleted) the explicitly provided (fresh) pixels are used instead.
+ *
+ * Note the provided imageData is the pooled output scratch buffer; it is never
+ * used as filter input unless no reserved source exists.
+ */
+function resolveSource( data: FilterWorkerMessageData ): ImageData {
+    return getReservedSource( data.sourceId ) ?? data.imageData!;
 }
 
-/* internal methods */
+function renderFiltersJob( data: FilterWorkerMessageData ): Uint8ClampedArray {
+    const source = resolveSource( data );
+    const output = data.imageData!;
+    return renderFilters( source, output, data.filters! );
+}
 
-function renderFiltersWasm( imageData: ImageData, filters: Filters ): Uint8ClampedArray {
-    const doBrightness = filters.brightness !== defaultFilters.brightness;
-    const doContrast   = filters.contrast   !== defaultFilters.contrast;
-    const doGamma      = filters.gamma      !== defaultFilters.gamma;
-    const doVibrance   = filters.vibrance   !== defaultFilters.vibrance;
-    const doDesaturate = filters.quick.desaturate;
-
-    const brightness     = denormalise( filters, "brightness" );
-    const contrast       = denormalise( filters, "contrast" );
-    const gamma          = denormalise( filters, "gamma" );
-    const vibrance       = denormalise( filters, "vibrance" );
-    const { threshold }  = filters;
-    
-    // @todo these are not supported by the WASM variant yet
-
-    const doExposure   = filters.exposure !== defaultFilters.exposure;
-    const doInvert     = filters.quick.invert;
-    const doThreshold  = threshold !== defaultFilters.threshold;
-    const doWhiteBalance = filters.quick.whiteBalance;
-    const doDuotone    = filters.duotone.enabled !== defaultFilters.duotone.enabled;
-    const doHSL        = filters.hsl.hue !== 0 || filters.hsl.sat !== 0 || filters.hsl.lightness !== 0;
-    const doBlur       = filters.blur > 0;
-    
-    const exposure = denormalise( filters, "exposure" );
-
-    // run WASM operations
-
-    return imageDataAsFloat( imageData, wasmInstance, ( memory: number, length: number ): void => {
-        wasmInstance._filter(
-            memory, length,
-            gamma, brightness, contrast, vibrance,/* threshold, exposure, duotone.color1, duotone.color2 */
-            doGamma, doDesaturate, doBrightness, doContrast, doVibrance/*, doExposure, doWhiteBalance, doThreshold, doDuotone, doHSL, doBlur*/
-        );
-    });
+function renderFiltersWasmJob( data: FilterWorkerMessageData ): Uint8ClampedArray {
+    // the WASM Worker is shared across Layers and therefore holds no per-Layer
+    // reservation: the provided pixels are the (fresh) source, on which we
+    // allocate a dedicated output buffer (never reusing prior job results)
+    const source = resolveSource( data );
+    const output = new Uint8ClampedArray( source.data.length );
+    output.set( source.data ); // seed alpha (and any unprocessed channel) correctly
+    return renderFiltersWasm(
+        source.data, output, source.width, source.height, data.filters!, wasmInstance
+    );
 }

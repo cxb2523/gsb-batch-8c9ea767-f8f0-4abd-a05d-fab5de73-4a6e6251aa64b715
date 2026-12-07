@@ -258,25 +258,28 @@ Once the container is started, you can access BitMappery at `http://localhost:51
 BitMappery initially also used WebAssembly to _potentially_ increase performance of image manipulation.
 WebAssembly filtering is a user controllable feature in the preferences pane, as long as `VITE_ENABLE_WASM_FILTERS` is set to true when creating the production build.
 
-The source code is C based and compiled to WASM using [Emscripten](https://github.com/emscripten-core/emscripten). Because this setup is a little more cumbersome, the repository contains precompiled binaries in the `src/wasm/bin`-folder meaning
+The source code is C++ compiled to a freestanding WASM module (no Emscripten runtime) using LLVM/clang.
+Because this setup is a little more cumbersome, the repository contains the precompiled binary in the `src/wasm/bin`-folder meaning
 you can omit this setup if you don't intend to make changes to these sources.
 
-If you do wish to make contributions on this end, to compile the source (`src/wasm`) C-code to WASM, you
-will first need to prepare your environment (note the last _source_ call does not permanently update your paths):
+If you do wish to make contributions on this end, to compile the source (`src/wasm`) C++-code to WASM, you
+will first need a clang toolchain with the WebAssembly target (for instance via [LLVM](https://llvm.org/) or
+[emsdk](https://github.com/emscripten-core/emsdk)). Ensure `clang` is available on your path:
 
 ```bash
-git clone https://github.com/emscripten-core/emsdk.git
-cd emsdk
-./emsdk install latest
-./emsdk activate latest
-source ./emsdk_env.sh
+clang --version
 ```
 
-now you can compile all source files to WASM using:
+now you can compile the source to WASM using:
 
 ```
 npm run wasm
 ```
+
+The WASM filter implementations (exposure, gamma, invert, desaturate, brightness, contrast, vibrance and
+threshold) use 64-bit floating point arithmetic and the same operation order as the JavaScript reference
+implementation in `src/rendering/filters`, guaranteeing both paths produce the same image for the same filter
+configuration. White balance, HSL, duotone and blur stages are shared between both paths.
 
 ### Benchmarks
 
@@ -291,5 +294,7 @@ Note that the WebAssembly Web Worker execution takes a performance hit when comp
 is due to messaging overhead when providing image buffers to the WASM memory inside the Worker context. This could benefit from further tweaking
 to see whether it gets closer to the JavaScript Web Worker performance. (**NOTE:** _With reserved Workers and pooled images this setup has since improved_).
 
-As in the current setup the JS solution alone is performant enough _and you would need to write the
-filter code twice_ (once in TypeScript in `src/rendering/filters` and once in C++ in `src/wasm`), the default for WASM is disabled until further request.
+As in the current setup the JS solution alone is performant enough, and the WASM path now shares the
+non-adjustment filter stages (white balance, HSL, duotone and blur) with the JavaScript implementation, the
+WASM implementation only duplicates the per-pixel adjustments (once in TypeScript in `src/rendering/filters` and
+once in C++ in `src/wasm`). Unit tests assert both paths render identical output.

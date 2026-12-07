@@ -140,6 +140,27 @@ describe( "Filters factory", () => {
             expect( serialized.fv ).toEqual( FACTORY_VERSION );
         });
 
+        it( "should serialize and deserialize every field (including exposure, quick flags, duotone, HSL and blur) without loss", () => {
+            const filters = FiltersFactory.create({
+                exposure: 0.123,
+                threshold: 200,
+                quick: { invert: true, whiteBalance: true, desaturate: true },
+                duotone: { enabled: true, color1: "#123456", color2: "#ABCDEF" },
+                hsl: { hue: 0.44, sat: 0.66, lightness: 0.22 },
+                blur: 12,
+            });
+            const serialized   = FiltersFactory.serialize( filters );
+            const deserialized = FiltersFactory.deserialize( serialized );
+
+            expect( deserialized.exposure ).toEqual( filters.exposure );
+            expect( deserialized.threshold ).toEqual( filters.threshold );
+            expect( deserialized.quick ).toEqual( filters.quick );
+            expect( deserialized.duotone ).toEqual( filters.duotone );
+            expect( deserialized.hsl ).toEqual( filters.hsl );
+            expect( deserialized.blur ).toEqual( filters.blur );
+            expect( deserialized ).toEqual( filters );
+        });
+
         // MIGRATIONS
 
         describe( "and determining whether a migration for contrast needs to be applied", () => {
@@ -156,13 +177,38 @@ describe( "Filters factory", () => {
 
             it( "should adjust the contrast value for FACTORY_VERSION < 2", () => {
                 const filters = FiltersFactory.create({ contrast: 0.5 });
-                
+
                 const serialized = FiltersFactory.serialize( filters );
                 serialized.fv = 1;
-                
+
                 const deserialized = FiltersFactory.deserialize( serialized );
 
                 expect( deserialized.contrast ).toEqual( 0.8125 );
+            });
+
+            it( "should apply the legacy migrations when no FACTORY_VERSION is stored", () => {
+                const filters = FiltersFactory.create({ contrast: 0.5 });
+                filters.hsl = { hue: 180, sat: -0.5, lightness: 0.5 };
+
+                const serialized = FiltersFactory.serialize( filters );
+                delete serialized.fv; // pre-versioned projects have no fv property
+
+                const deserialized = FiltersFactory.deserialize( serialized );
+
+                expect( deserialized.contrast ).toEqual( 0.8125 );
+                expect( deserialized.hsl ).toEqual({ hue: 1, sat: 0.25, lightness: 0.75 });
+            });
+
+            it( "should not migrate a stored FACTORY_VERSION below 2 twice (migration only applies once per read)", () => {
+                const filters = FiltersFactory.create({ contrast: 0.5, exposure: 0.7 });
+
+                const serialized = FiltersFactory.serialize( filters );
+                serialized.fv = 2; // migrated projects store the upgraded version
+
+                const deserialized = FiltersFactory.deserialize( serialized );
+
+                expect( deserialized.contrast ).toEqual( 0.5 );
+                expect( deserialized.exposure ).toEqual( 0.7 );
             });
 
             it( "should not adjust the HSL values for FACTORY_VERSION >= 2", () => {

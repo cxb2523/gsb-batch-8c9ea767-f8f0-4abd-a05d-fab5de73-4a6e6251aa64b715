@@ -47,8 +47,11 @@ export const applyWhiteBalance = ( input: Uint8ClampedArray, output: Uint8Clampe
     const scaleB = avgGray / avgB;
 
     for ( let i = 0; i < length; i += 4 ) {
+        // always synchronise the alpha of the (pooled) output with the input,
+        // so downstream filters never treat a stale (zero) alpha as transparency
+        output[ i + 3 ] = input[ i + 3 ];
+
         if ( input[ i + 3 ] === 0 ) {
-            output[ i + 3 ] = 0;
             continue; // pixel is transparent
         }
         output[ i ]     = Math.min( 255, input[ i ] * scaleR );

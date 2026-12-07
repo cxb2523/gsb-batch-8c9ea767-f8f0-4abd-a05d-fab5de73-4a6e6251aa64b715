@@ -5,7 +5,7 @@ import FiltersFactory from "@/model/factories/filters-factory";
 import LayerFactory, { type LayerProps } from "@/model/factories/layer-factory";
 import { createRendererForLayer, flushRendererCache } from "@/model/factories/renderer-factory";
 import { type FilterWorkerMessageData, type FilterWorkerMessageResult, type IFilterWorker } from "@/rendering/types";
-import { freeWorker, renderLayerContent, reserveWorker, updateWorker } from "@/services/render-service";
+import { freeWorker, renderLayerContent, releaseWorker, reserveWorker, setWasmFilters, updateWorker } from "@/services/render-service";
 
 mockZCanvas();
 
@@ -21,6 +21,8 @@ vi.mock( "@/utils/canvas-util", async () => {
         cloneImageData: vi.fn(() => ( createMockImageData as Function )()),
     };
 });
+
+vi.mock( "@/wasm/bin/filters.wasm?url", () => ({ default: "filters.wasm" }));
 
 const mockWorkerPostMessage = vi.fn();
 let mockWorkerInstance: IFilterWorker;
@@ -376,6 +378,138 @@ describe( "Render service", () => {
             mockWorkerResponse( lastJobId, true );
 
             expect(( await result4promise ).status ).toEqual( "completed" );
+        });
+    });
+
+    describe( "when the Layer source is replaced while a persisted Worker exists", () => {
+        let layer: Layer;
+        let workerId: string;
+
+        beforeEach(() => {
+            layer = createLayer();
+            workerId = reserveWorker( layer );
+            mockWorkerPostMessage.mockReset();
+        });
+
+        afterEach(() => {
+            freeWorker( workerId );
+        });
+
+        it( "should re-reserve the (replaced) source on a repeated reserve, never reusing the stale source", () => {
+            const replacement = createLayer();
+            ( layer as any ).source = replacement.source; // simulate a replaced source bitmap
+
+            reserveWorker( layer ); // e.g. reopening the effects panel
+
+            expect( mockWorkerPostMessage ).toHaveBeenCalledTimes( 1 );
+            expect( mockWorkerPostMessage ).toHaveBeenLastCalledWith({
+                cmd: "reserve",
+                sourceId: layer.id,
+                imageData: expect.any( Object ),
+            }, [ expect.any( Object )]);
+        });
+
+        it( "should not re-reserve the source when it has not been replaced", () => {
+            reserveWorker( layer ); // source is unchanged
+
+            expect( mockWorkerPostMessage ).not.toHaveBeenCalled();
+        });
+    });
+
+    describe( "when a Layer is deleted while it has a persisted Worker", () => {
+        let layer: Layer;
+        let workerId: string;
+
+        beforeEach(() => {
+            layer = createLayer();
+            workerId = reserveWorker( layer );
+            mockWorkerPostMessage.mockReset();
+        });
+
+        afterEach(() => {
+            freeWorker( workerId );
+        });
+
+        it( "should instruct the Worker to release the reserved source so it is never reused", () => {
+            const released = releaseWorker( workerId );
+
+            expect( released ).toBe( true );
+            expect( mockWorkerPostMessage ).toHaveBeenCalledWith({
+                cmd: "release",
+                sourceId: layer.id,
+            });
+        });
+
+        it( "should not post a release message when no persisted Worker exists", () => {
+            const released = releaseWorker( "unknown-layer" );
+
+            expect( released ).toBe( false );
+            expect( mockWorkerPostMessage ).not.toHaveBeenCalled();
+        });
+
+        it( "should render from a fresh source (not a pooled prior output) after the reservation was released", async () => {
+            mockWorkerPostMessage.mockImplementation(( data: FilterWorkerMessageData ) => {
+                if ( data.cmd === "filter" ) {
+                    mockWorkerResponse( data.id!, true );
+                }
+            });
+
+            layer.filters = activeFilterSettings;
+            await renderLayerContent( layer, false ); // populates a pooled output + reservation
+
+            releaseWorker( workerId ); // Layer deleted and then restored with a new source
+
+            await renderLayerContent( layer, false );
+
+            // the released reservation must not be used: a fresh source is supplied
+            const lastJob = mockWorkerPostMessage.mock.calls
+                .map( call => call[ 0 ] as FilterWorkerMessageData )
+                .filter( data => data.cmd === "filter" )
+                .pop();
+
+            expect( lastJob?.sourceId ).toBeUndefined();
+            expect( lastJob?.imageData ).toEqual( expect.any( Object ));
+        });
+    });
+
+    describe( "when using WebAssembly filters", () => {
+        let layer: Layer;
+        let wasmWorkerId: string;
+
+        beforeEach(() => {
+            layer = createLayer({ filters: activeFilterSettings });
+            setWasmFilters( true );
+            wasmWorkerId = "wasm";
+            mockWorkerPostMessage.mockReset();
+        });
+
+        afterEach(() => {
+            setWasmFilters( false );
+            freeWorker( wasmWorkerId );
+        });
+
+        it( "should dispatch a filterWasm job carrying the fresh (unfiltered) source", async () => {
+            let message: FilterWorkerMessageData | undefined;
+            mockWorkerPostMessage.mockImplementation(( data: FilterWorkerMessageData ) => {
+                if ( data.cmd !== "filterWasm" ) {
+                    return; // ignore the init message
+                }
+                message = data;
+                mockWorkerResponse( data.id!, true );
+            });
+
+            const renderPromise = renderLayerContent( layer );
+
+            // acknowledge the WASM initialization so the job can be dispatched
+            // @ts-expect-error TS2684: The 'this' context of type 'IFilterWorker' is not assignable to method's 'this' of type 'Worker'
+            mockWorkerInstance.onmessage({ data: { cmd: "ready" } } as MessageEvent<FilterWorkerMessageResult> );
+
+            const result = await renderPromise;
+
+            expect( result.status ).toEqual( "completed" );
+            expect( message?.cmd ).toEqual( "filterWasm" );
+            expect( message?.sourceId ).toBeUndefined(); // shared Worker holds no reservation
+            expect( message?.imageData ).toEqual( expect.any( Object ));
         });
     });
 });

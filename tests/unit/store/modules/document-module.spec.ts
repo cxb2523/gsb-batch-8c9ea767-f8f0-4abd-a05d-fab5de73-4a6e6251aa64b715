@@ -43,6 +43,18 @@ const mockFlushTileCacheFn = vi.fn();
 vi.mock( "@/rendering/cache/tile-cache", () => ({
     flushTileCache: vi.fn(( ...args: any[] ) => mockFlushTileCacheFn( ...args )),
 }));
+const mockReleaseWorker = vi.fn();
+vi.mock( "@/services/render-service", () => ({
+    releaseWorker: vi.fn(( ...args: any[] ) => mockReleaseWorker( ...args )),
+    // the document module transitively imports render-service (via other modules);
+    // provide a resolving stub so any incidental render request never rejects
+    renderLayerContent: vi.fn( async () => ({ status: "cancelled", start: 0, end: 0, duration: 0 })),
+}));
+const mockFlushLayerCache = vi.fn();
+vi.mock( "@/rendering/cache/bitmap-cache", async ( importOriginal ) => ({
+    ...await importOriginal(),
+    flushLayerCache: vi.fn(( ...args: any[] ) => mockFlushLayerCache( ...args )),
+}));
 const mockCanvasInstance = createMockZoomableCanvas();
 vi.mock( "@/services/canvas-service", () => ({
     getCanvasInstance: vi.fn(( ...args: any[]) => {
@@ -467,6 +479,18 @@ describe( "Vuex document module", () => {
                 mutations.removeLayer( state, 1 );
 
                 expect( mockFlushThumbnailForLayer ).toHaveBeenLastCalledWith( layer2 );
+            });
+
+            it( "should release any source reserved for the layer in a filter Worker", () => {
+                mutations.removeLayer( state, 1 );
+
+                expect( mockReleaseWorker ).toHaveBeenCalledWith( layer2.id );
+            });
+
+            it( "should flush the filter cache for the layer", () => {
+                mutations.removeLayer( state, 1 );
+
+                expect( mockFlushLayerCache ).toHaveBeenCalledWith( layer2 );
             });
         });
 

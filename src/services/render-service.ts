@@ -54,8 +54,11 @@ let UID = 0;
 type PersistedWorker = {
     worker: IFilterWorker;
     output?: ImageData; // pooled buffer to render filtered output on
+    reservedSource?: CanvasDrawable; // the Layer source last reserved inside the Worker
     busy?: boolean; // whether Worker is currently processing
     dispose?: boolean; // whether to dispose Worker when done (e.g. freeWorker() requested while busy)
+    ready?: boolean; // whether the WASM module inside a shared Worker is instantiated
+    readyListeners?: { resolve: () => void; reject: ( error: any ) => void }[]; // pending init listeners
 };
 const persistedWorkers: Map<string, PersistedWorker> = new Map();
 let useWasm = false;
@@ -69,9 +72,44 @@ export const setWasmFilters = ( enabled: boolean ): void => {
         const worker = new FilterWorker();
         worker.onmessage = handleWorkerMessage;
         worker.postMessage({ cmd: "initWasm", wasmUrl });
-        persistedWorkers.set( "wasm", { worker });
+        persistedWorkers.set( "wasm", { worker, ready: false });
     }
 };
+
+/**
+ * Marks the (shared) WASM Worker as ready after receiving its "ready" message.
+ * Job dispatch must wait for this event before posting a "filterWasm" job
+ * (the Worker itself also guards against filtering before the module is ready).
+ */
+const markWasmReady = (): void => {
+    const persisted = persistedWorkers.get( "wasm" );
+    if ( persisted ) {
+        persisted.ready = true;
+        persisted.readyListeners?.forEach(({ resolve }) => resolve());
+        persisted.readyListeners = undefined;
+        if ( persisted.dispose ) {
+            freeWorker( "wasm" ); // disposal was requested while initializing
+        }
+    }
+};
+
+/**
+ * Resolves when the (shared) WASM Worker has completed initialization.
+ * Rejects when WASM filtering is enabled but no Worker has been spawned.
+ */
+const wasmReadyPromise = (): Promise<void> => new Promise(( resolve, reject ) => {
+    const persisted = persistedWorkers.get( "wasm" );
+    if ( !persisted ) {
+        reject( new Error( "WASM filter Worker is not initialized" ));
+        return;
+    }
+    if ( persisted.ready ) {
+        resolve();
+        return;
+    }
+    // a single initialization event must resolve every waiting job
+    ( persisted.readyListeners ??= [] ).push({ resolve, reject });
+});
 
 export const renderLayerContent = async ( layer: Layer, useCaching = true ): Promise<RenderResult> => {
     ++renderState.pending;
@@ -178,7 +216,15 @@ export const renderLayerContent = async ( layer: Layer, useCaching = true ): Pro
 };
 
 export const reserveWorker = ( layer: Layer ): string => {
-    if ( persistedWorkers.has( layer.id )) {
+    const existing = persistedWorkers.get( layer.id );
+
+    if ( existing ) {
+        // a persisted Worker can outlive a replaced Layer source: when the source
+        // bitmap has been swapped, re-reserve it so a subsequent render never reads
+        // the stale source (an unchanged source is left untouched)
+        if ( existing.reservedSource !== layer.source ) {
+            updateWorker( layer );
+        }
         return layer.id;
     }
     const worker = new FilterWorker();
@@ -197,8 +243,28 @@ export const updateWorker = ( layer: Layer ): void => {
     }
     const imageData = getDataSource( layer.source );
 
+    persistedWorker.reservedSource = layer.source; // track identity to detect replacements
     persistedWorker.output = cloneImageData( imageData );
     persistedWorker.worker.postMessage({ cmd: "reserve", sourceId: layer.id, imageData }, [ imageData.data.buffer ]);
+};
+
+/**
+ * Releases the source reserved inside a persisted Worker for given Layer id.
+ * Must be invoked when a Layer is deleted so a subsequent render never reuses
+ * the retired Layer source.
+ *
+ * @return whether a persisted Worker existed for the id (and was asked to release)
+ */
+export const releaseWorker = ( id: string ): boolean => {
+    const persisted = persistedWorkers.get( id );
+    if ( !persisted ) {
+        return false;
+    }
+    persisted.worker.postMessage({ cmd: "release", sourceId: id });
+    persisted.reservedSource = undefined; // force a re-reservation if the Layer returns
+    persisted.output = undefined; // the pooled output buffer belonged to the retired source
+
+    return true;
 };
 
 export const freeWorker = ( id: string ): boolean => {
@@ -206,7 +272,8 @@ export const freeWorker = ( id: string ): boolean => {
         return true;
     }
     const persisted = persistedWorkers.get( id );
-    if ( persisted.busy === true ) {
+    const isInitializing = typeof persisted?.ready === "boolean" && !persisted.ready;
+    if ( persisted.busy === true || isInitializing ) {
         persisted.dispose = true;
         return false;
     }
@@ -262,7 +329,7 @@ function runFilterJob( result: RenderResult, source: HTMLCanvasElement, layer: L
             layerId: layer.id,
             success: data => {
                 const output = new ImageData( data.pixelData, source.width, source.height );
-                if ( persisted ) {
+                if ( persisted && !useWasm ) {
                     persisted.output = output; // use as output canvas on next run
                 }
                 resolve( output );
@@ -274,14 +341,29 @@ function runFilterJob( result: RenderResult, source: HTMLCanvasElement, layer: L
             }
         };
 
-        const executeJob = (): void => {
+        const executeJob = async (): Promise<void> => {
+            if ( useWasm ) {
+                // the shared WASM Worker must have finished instantiating its module
+                // before it can process a filter job
+                try {
+                    await wasmReadyPromise();
+                } catch ( error ) {
+                    job.error( error );
+                    return;
+                }
+            }
             let imageData: ImageData;
             let sourceId: string | undefined;
-            
-            if ( persisted?.output ) {
+
+            if ( !useWasm && persisted?.output && persisted.reservedSource ) {
+                // the persisted (non-WASM) Worker holds a valid reservation for
+                // this Layer; it reads the reserved source itself, so only a
+                // pooled output buffer is transported and filtered into
                 imageData = persisted.output;
                 sourceId = workerId;
             } else {
+                // no valid reservation exists (e.g. it was released on deletion,
+                // or this is the shared WASM Worker): always receive fresh source
                 imageData = getDataSource( source );
             }
 
@@ -321,6 +403,9 @@ function runFilterJob( result: RenderResult, source: HTMLCanvasElement, layer: L
 
 function handleWorkerMessage({ data }: MessageEvent<FilterWorkerMessageResult> ): void {
     const jobQueueObj = getJobFromQueue( data?.id );
+    if ( data?.cmd === "ready" ) {
+        markWasmReady();
+    }
     if ( data?.cmd === "complete" ) {
         jobQueueObj?.success( data );
     }

@@ -35,6 +35,8 @@ import { flushBlendedLayerCache } from "@/rendering/cache/blended-layer-cache";
 import { createLayerThumbnail, flushThumbnailCache, flushThumbnailForLayer } from "@/rendering/cache/thumbnail-cache";
 import { flushTileCache } from "@/rendering/cache/tile-cache";
 import { getCanvasInstance } from "@/services/canvas-service";
+import { releaseWorker } from "@/services/render-service";
+import { flushLayerCache } from "@/rendering/cache/bitmap-cache";
 import { resizeLayerContent, cropLayerContent } from "@/utils/layer-util";
 
 export interface DocumentState {
@@ -127,7 +129,11 @@ const DocumentModule: Module<DocumentState, any> = {
                 return;
             }
             // free allocated resources
-            activeDocument.layers.forEach( layer => flushLayerRenderers( layer ));
+            activeDocument.layers.forEach( layer => {
+                releaseWorker( layer.id ); // release resources reserved in filter Workers
+                flushLayerCache( layer );
+                flushLayerRenderers( layer );
+            });
             state.documents.splice( state.activeIndex, 1 );
             state.activeIndex = Math.min( state.documents.length - 1, state.activeIndex );
         },
@@ -174,6 +180,10 @@ const DocumentModule: Module<DocumentState, any> = {
             if ( !layer ) {
                 return;
             }
+            // release the source reserved inside any persisted filter Worker:
+            // a subsequent render of a (recycled) layer id must never reuse it
+            releaseWorker( layer.id );
+            flushLayerCache( layer );
             flushLayerRenderers( layer );
             flushBlendedLayerCache( true );
             flushThumbnailForLayer( layer );

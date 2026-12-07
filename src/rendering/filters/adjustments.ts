@@ -32,22 +32,58 @@ const HALF         = 0.5;
 const defaultFilters = FiltersFactory.create();
 
 /**
- * Apply generic adjustment filters (brightness, contrast, gamma, vibrance, threshold)
- * onto provided RGBA pixel Array.
- * 
+ * Bit flags describing which adjustment filters are active. These mirror the
+ * FilterFlags enumeration in src/wasm/filters.cpp and are the single source of
+ * truth shared by the JavaScript and WebAssembly adjustment implementations.
+ */
+export enum FilterFlags {
+    GAMMA      = 1 << 0,
+    DESATURATE = 1 << 1,
+    BRIGHTNESS = 1 << 2,
+    CONTRAST   = 1 << 3,
+    VIBRANCE   = 1 << 4,
+    THRESHOLD  = 1 << 5,
+    EXPOSURE   = 1 << 6,
+    INVERT     = 1 << 7,
+}
+
+/**
+ * Determines which adjustments are active, comparing each value against the
+ * neutral filter configuration (identical to the checks applied inline by the
+ * original reference implementation).
+ */
+export const getAdjustmentFlags = ( filters: Filters ): number => {
+    let flags = 0;
+    if ( filters.gamma      !== defaultFilters.gamma      ) flags |= FilterFlags.GAMMA;
+    if ( filters.quick.desaturate                         ) flags |= FilterFlags.DESATURATE;
+    if ( filters.brightness !== defaultFilters.brightness ) flags |= FilterFlags.BRIGHTNESS;
+    if ( filters.contrast   !== defaultFilters.contrast   ) flags |= FilterFlags.CONTRAST;
+    if ( filters.vibrance   !== defaultFilters.vibrance   ) flags |= FilterFlags.VIBRANCE;
+    if ( filters.threshold  !== defaultFilters.threshold  ) flags |= FilterFlags.THRESHOLD;
+    if ( filters.exposure   !== defaultFilters.exposure   ) flags |= FilterFlags.EXPOSURE;
+    if ( filters.quick.invert                             ) flags |= FilterFlags.INVERT;
+    return flags;
+};
+
+/**
+ * Apply generic adjustment filters (exposure, gamma, invert, desaturate,
+ * brightness, contrast, vibrance, threshold) onto provided RGBA pixel Array.
+ *
  * These can be combined in a single function as these filters do not
  * require an initial pass (for instant to calculate averages, etc.)
  */
 export const applyAdjustments = ( input: Uint8ClampedArray, output: Uint8ClampedArray, filters: Filters ): void =>
 {
-    const doBrightness = filters.brightness !== defaultFilters.brightness;
-    const doContrast   = filters.contrast   !== defaultFilters.contrast;
-    const doGamma      = filters.gamma      !== defaultFilters.gamma;
-    const doExposure   = filters.exposure   !== defaultFilters.exposure;
-    const doVibrance   = filters.vibrance   !== defaultFilters.vibrance;
-    const doThreshold  = filters.threshold  !== defaultFilters.threshold;
-    const doInvert     = filters.quick.invert;
-    const doDesaturate = filters.quick.desaturate;
+    const flags = getAdjustmentFlags( filters );
+
+    const doExposure   = ( flags & FilterFlags.EXPOSURE   ) !== 0;
+    const doGamma      = ( flags & FilterFlags.GAMMA      ) !== 0;
+    const doInvert     = ( flags & FilterFlags.INVERT     ) !== 0;
+    const doDesaturate = ( flags & FilterFlags.DESATURATE ) !== 0;
+    const doBrightness = ( flags & FilterFlags.BRIGHTNESS ) !== 0;
+    const doContrast   = ( flags & FilterFlags.CONTRAST   ) !== 0;
+    const doVibrance   = ( flags & FilterFlags.VIBRANCE   ) !== 0;
+    const doThreshold  = ( flags & FilterFlags.THRESHOLD  ) !== 0;
 
     const { threshold } = filters;
 
