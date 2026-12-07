@@ -1,7 +1,6 @@
 """Tests for scripts/canary_run.py publish behaviour."""
 
 import asyncio
-import fcntl
 import importlib.util
 import json
 import os
@@ -12,6 +11,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+
+# The publish lock uses fcntl.flock, which exists only on POSIX. Skip the
+# whole module on Windows (the lock behaviour is exercised in Linux CI).
+fcntl = pytest.importorskip("fcntl")
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -37,13 +40,22 @@ class _FakeRunner:
 def _install_fakes(
     monkeypatch: pytest.MonkeyPatch, module: Any, tmp_path: Path
 ) -> dict[str, Any]:
-    calls: dict[str, Any] = {"badge": [], "dashboard": [], "readme": []}
+    calls: dict[str, Any] = {"badge": [], "dashboard": [], "readme": [], "png": []}
     monkeypatch.setattr(module, "CanaryRunner", _FakeRunner)
-    monkeypatch.setattr(
-        module,
-        "generate_badge",
-        lambda history, path: calls["badge"].append((history, path)),
-    )
+
+    def _fake_badge(history: list[dict[str, Any]], path: Path, **kwargs: Any) -> Path:
+        # The real publish flow re-reads the badge file for SVG validation,
+        # so the fake must leave a parseable stub on disk.
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="88" height="20"/>',
+            encoding="utf-8",
+        )
+        calls["badge"].append((history, path))
+        return path
+
+    monkeypatch.setattr(module, "generate_badge", _fake_badge)
     monkeypatch.setattr(
         module,
         "generate_dashboard",
@@ -54,9 +66,17 @@ def _install_fakes(
         "generate_readme",
         lambda history, path: calls["readme"].append((history, path)),
     )
+    monkeypatch.setattr(
+        module,
+        "generate_png",
+        lambda history, path: calls["png"].append((history, path)),
+    )
+    monkeypatch.setattr(module, "verify_png", lambda path, data=None: None)
+    monkeypatch.setattr(module, "validate_badge_svg", lambda svg_text: {"valid": True})
     monkeypatch.setenv("CANARY_HISTORY_PATH", str(tmp_path / "history.jsonl"))
     monkeypatch.setenv("CANARY_DASHBOARD_PATH", str(tmp_path / "index.html"))
     monkeypatch.setenv("CANARY_BADGE_PATH", str(tmp_path / "badge.svg"))
+    monkeypatch.setenv("CANARY_CHART_PATH", str(tmp_path / "score-history.png"))
     monkeypatch.setenv("CANARY_README_PATH", str(tmp_path / "README.md"))
     monkeypatch.delenv("GITHUB_OUTPUT", raising=False)
     return calls
@@ -79,7 +99,12 @@ async def test_errored_run_publishes_nothing(
         await module.main()
     assert excinfo.value.code == 1
     assert not (tmp_path / "history.jsonl").exists()
-    assert calls == {"badge": [], "dashboard": [], "readme": []}
+    assert calls == {
+        "badge": [],
+        "dashboard": [],
+        "readme": [],
+        "png": [],
+    }
 
 
 async def test_valid_run_still_publishes(
@@ -104,6 +129,8 @@ async def test_valid_run_still_publishes(
     assert len(calls["badge"]) == 1
     assert len(calls["dashboard"]) == 1
     assert len(calls["readme"]) == 1
+    assert len(calls["png"]) == 1
+    assert calls["png"][0][1] == tmp_path / "score-history.png"
 
 
 def test_publish_blocks_while_lock_held_by_another_holder(
@@ -137,7 +164,12 @@ def test_publish_blocks_while_lock_held_by_another_holder(
         # Blocked on the lock: nothing appended or published yet.
         assert thread.is_alive()
         assert not (tmp_path / "history.jsonl").exists()
-        assert calls == {"badge": [], "dashboard": [], "readme": []}
+        assert calls == {
+            "badge": [],
+            "dashboard": [],
+            "readme": [],
+            "png": [],
+        }
     finally:
         fcntl.flock(fd, fcntl.LOCK_UN)
         os.close(fd)

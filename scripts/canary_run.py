@@ -12,9 +12,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from canary.badge_gen import generate_badge
+from canary.badge_gen import generate_badge, validate_badge_svg
 from canary.dashboard_gen import generate_dashboard
 from canary.history import append_history, consecutive_low_scores, read_history
+from canary.png_export import generate_png, verify_png
 from canary.readme_gen import generate_readme
 from canary.runner import CanaryRunner
 
@@ -46,6 +47,9 @@ async def main() -> None:
         os.environ.get("CANARY_DASHBOARD_PATH", "docs/canary/index.html")
     )
     badge_path = Path(os.environ.get("CANARY_BADGE_PATH", "docs/canary/badge.svg"))
+    chart_path = Path(
+        os.environ.get("CANARY_CHART_PATH", "docs/canary/score-history.png")
+    )
     readme_path = Path(os.environ.get("CANARY_README_PATH", "docs/canary/README.md"))
 
     history_path.parent.mkdir(parents=True, exist_ok=True)
@@ -65,6 +69,14 @@ async def main() -> None:
             generate_dashboard(history, dashboard_path)
             generate_badge(history, badge_path)
             generate_readme(history, readme_path)
+
+            # Pixel-level export gate: render the offline PNG, re-open it to
+            # verify dimensions/colors, and parse/validate the badge SVG. Any
+            # failure raises and fails the run (non-zero) instead of publishing
+            # an unverifiable image artifact.
+            generate_png(history, chart_path)
+            verify_png(chart_path, history)
+            validate_badge_svg(badge_path.read_text(encoding="utf-8"))
 
             if "GITHUB_OUTPUT" in os.environ:
                 alert = consecutive_low_scores(history, threshold=75, count=3)

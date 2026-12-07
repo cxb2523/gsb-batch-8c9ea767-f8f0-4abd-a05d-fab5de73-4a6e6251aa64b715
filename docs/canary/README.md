@@ -41,3 +41,17 @@ committed to this repository for transparency.
 
 If the score stays below 75% for three consecutive runs, the GitHub Action
 opens an issue. See `.github/workflows/canary.yml`.
+
+## Image artifacts
+
+- `badge.svg` — dynamic-width shield badge. Text widths are measured from a
+  real system font at 11px; the SVG width, clip path and both color segments
+  grow with the label/score, and scores are clamped to 0–100.
+- `score-history.png` — offline render of the last 50 scores on a fixed
+  0–100 axis, always 600×80 (matching the dashboard canvas). Empty history
+  gives a grid-only chart; one point is centered. The exported PNG is re-opened
+  and verified for dimensions and grid/line pixels before publishing.
+
+Both are produced and acceptance-checked by `canary/png_export.py`
+(`python scripts/canary_artifacts.py`); a failed font probe or pixel check
+fails the run with a non-zero exit code rather than publishing a bad image.

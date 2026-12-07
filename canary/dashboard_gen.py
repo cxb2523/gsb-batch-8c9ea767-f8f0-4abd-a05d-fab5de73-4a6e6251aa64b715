@@ -12,8 +12,22 @@ from canary.history import (
     per_site_stats,
     sparkline_scores,
 )
+from canary import png_export as _png_export
 from canary.score import score_color
 from canary.sites import SITES
+
+# Offline PNG export entry points, re-exposed here so callers that already
+# work with dashboard_gen can render the deterministic 600x80 chart without
+# importing a second module. The HTML template keeps the canvas chart; the
+# PNG is the reproducible/exportable twin produced by canary.png_export.
+render_sparkline_png = _png_export.render_history_png
+generate_sparkline_png = _png_export.render_history_png
+export_sparkline_png = _png_export.export_png
+verify_sparkline_png = _png_export.verify_png
+render_png = _png_export.export_png
+export_png = _png_export.export_png
+generate_png = _png_export.generate_png
+verify_png = _png_export.verify_png
 
 _TEMPLATES = Path(__file__).parent / "templates"
 
@@ -60,6 +74,7 @@ def build_dashboard_context(history: list[dict[str, Any]]) -> dict[str, Any]:
         "avg_7d": round(avg_7d, 1) if avg_7d is not None else None,
         "rows": rows,
         "sparkline_data": json.dumps(sparkline_scores(history, 50)),
+        "chart_png": "score-history.png",
         "last_updated": last_ts,
         "run_count": len(history),
         "recent_7d_count": recent_count,
