@@ -1,0 +1,15 @@
+node_modules
+.nuxt
+.output
+data
+.git
+.env*
+coverage
+tests
+docs
+.superpowers
+.claude
+Taskfile.yml
+docker-compose.yml
+*.md
+!README.md

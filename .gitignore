@@ -1,0 +1,19 @@
+.env
+.env.*
+!.env.example
+/docs/SPEC.md
+node_modules/
+.nuxt/
+.nuxtrc
+.output/
+dist/
+coverage/
+data/
+.superpowers/
+*.db
+*.db-wal
+*.db-shm
+.DS_Store
+
+# Security-audit reports stay local (not published).
+docs/security-audit/

@@ -1,0 +1,21 @@
+title = "Gitleaks configuration (maruda harness)"
+
+# Inherit the gitleaks default rules.
+# When a false positive appears, allowlist the smallest possible unit
+# (an exact regex / stopword). Never allowlist whole files or directories —
+# that becomes a secret-scan bypass.
+[extend]
+useDefault = true
+
+# [allowlist]
+# description = "Explain WHY each entry is a deterministic non-secret"
+# regexes = [
+#     '''^0123456789abcdef0123456789abcdef$''',
+# ]
+
+[allowlist]
+description = "Deterministic test fixtures that are not credentials"
+regexes = [
+    # server/mcp/__tests__/tools.spec.ts (#16): a fake bearer token the redaction tests look for
+    '''^tok-0123456789$''',
+]

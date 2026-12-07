@@ -1,0 +1,14 @@
+node_modules
+.nuxt
+.output
+data
+pnpm-lock.yaml
+server/db/migrations/meta
+
+# Harness scaffold docs and generated workflows — not reformatted.
+CLAUDE.md
+DESIGN.md
+.github/workflows/ci.yml
+
+# Verbatim copy of the SDD plan (Task 0, step 10) — must not be reformatted.
+docs/superpowers/plans/
