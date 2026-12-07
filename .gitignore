@@ -1,0 +1,13 @@
+﻿__pycache__/
+*.pyc
+.claude_data
+.claude
+.claude_data/
+.claude/
+/.claude_data/
+/.claude/
+docs/
+test-results/
+.pytest_cache/
+playwright-report/
+scan_allowlist.txt
