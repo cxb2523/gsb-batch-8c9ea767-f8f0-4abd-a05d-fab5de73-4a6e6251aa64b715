@@ -1,0 +1,38 @@
+name: canary
+
+on:
+  schedule:
+    - cron: "0 */4 * * *"
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[dev]"
+      - run: playwright install --with-deps chromium
+      - name: run-canary
+        id: canary
+        run: python scripts/canary_run.py
+        env:
+          CANARY_HISTORY_PATH: docs/canary/history.jsonl
+          CANARY_DASHBOARD_PATH: docs/canary/index.html
+          CANARY_BADGE_PATH: docs/canary/badge.svg
+          CANARY_README_PATH: docs/canary/README.md
+      - uses: stefanzweifel/git-auto-commit-action@4a55954c782fc1ea30b9056cd3e7a2b40ca8887d # v7.2.0
+        with:
+          commit_message: "canary: score=${{ steps.canary.outputs.score }} at ${{ steps.canary.outputs.ts }}"
+          file_pattern: "docs/canary/*"
+      - name: alert-on-low
+        if: steps.canary.outputs.alert == 'true'
+        run: |
+          gh issue create \
+            --title "[canary] score dropped to ${{ steps.canary.outputs.score }}%" \
+            --body "Score below 75% for three consecutive runs. See https://github.com/shanewas/agentic-stealth-browser/blob/master/docs/canary/index.html"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
