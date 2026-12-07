@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Hand Particles — Offline Test Harness (no camera)</title>
+
+    <style>
+        :root {
+            --bg: #f2f2f2;
+            --fg: #111111;
+            --panel: #ffffff;
+            --border: #cccccc;
+            --accent: #2563eb;
+        }
+
+        body.black-theme {
+            --bg: #0a0a0a;
+            --fg: #f5f5f5;
+            --panel: #1c1c1c;
+            --border: #3a3a3a;
+            --accent: #60a5fa;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--fg);
+            transition: background 0.15s, color 0.15s;
+        }
+
+        header {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        h1 {
+            font-size: 16px;
+            margin: 0;
+        }
+
+        .controls {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 0 20px 12px;
+        }
+
+        button {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--panel);
+            color: var(--fg);
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        button:hover {
+            border-color: var(--accent);
+        }
+
+        .stage {
+            position: relative;
+            margin: 0 20px 20px;
+            height: 420px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            background: var(--bg);
+        }
+
+        #three-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        #camera-container {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            width: 300px;
+            height: 225px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            background: #000;
+        }
+
+        #camera-container video {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+
+        #camera-container canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        #status {
+            margin: 0 20px 20px;
+            padding: 12px 16px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: var(--panel);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        #status .ok {
+            color: #16a34a;
+            font-weight: 600;
+        }
+
+        #status .bad {
+            color: #dc2626;
+            font-weight: 600;
+        }
+
+        code {
+            background: rgba(127, 127, 127, 0.2);
+            padding: 1px 5px;
+            border-radius: 4px;
+        }
+    </style>
+
+    <!-- Offline stubs replace the CDN scripts used by index.html. -->
+    <script src="./stubs.js"></script>
+    <script src="./harness.js" defer></script>
+
+    <!-- The production script, unmodified. -->
+    <script src="../script.js" defer></script>
+</head>
+
+<body>
+    <header>
+        <h1>Hand Particles — offline harness (fake landmarks, no webcam)</h1>
+
+        <label class="swap">
+            <input type="checkbox" class="theme-controller" value="black" />
+            Toggle <strong>black</strong> theme
+        </label>
+    </header>
+
+    <div class="controls">
+        <button id="btn-hand-in">Inject fake hand (open pinch)</button>
+        <button id="btn-hand-pinch">Inject fake hand (closed pinch)</button>
+        <button id="btn-hand-out">Simulate “no hand detected”</button>
+        <button id="btn-resize">Simulate resize + DPR 2</button>
+        <button id="btn-hide">Simulate tab hidden</button>
+        <button id="btn-show">Simulate tab visible</button>
+        <button id="btn-check">Run inline assertions</button>
+    </div>
+
+    <div class="stage">
+        <canvas id="three-canvas"></canvas>
+
+        <div id="camera-container">
+            <!-- The stubbed Camera never attaches a stream; keep a placeholder. -->
+            <video autoplay playsinline muted></video>
+            <canvas></canvas>
+        </div>
+    </div>
+
+    <div id="status">Loading…</div>
+
+    <!-- Present in the real index.html; required by the responsive logic. -->
+    <dialog id="responsive-warning" class="modal"></dialog>
+</body>
+
+</html>

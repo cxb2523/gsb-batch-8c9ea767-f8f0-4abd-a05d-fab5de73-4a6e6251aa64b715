@@ -77,6 +77,56 @@ You can also test the project online by clicking [here](https://fchavonet.github
 - Improve gesture precision and smoothing.
 - Add configurable interaction parameters.
 
+## Testing Without a Camera
+
+The theme-linking behavior (particle colors and the hand-skeleton connectors /
+landmarks) can be verified entirely offline, with fabricated landmarks instead
+of a webcam. Everything lives under `tests/` and never requests camera
+permission or accesses the network.
+
+### 1. Headless Node suite (recommended)
+
+`tests/node-runner.js` loads the production `script.js` inside a `vm` sandbox
+fed with stubbed THREE.js / MediaPipe / DOM objects, then drives it with fake
+landmark payloads and synthetic theme, resize and visibility events.
+
+```
+node tests/node-runner.js
+```
+
+It covers, among other checks:
+
+- particle material color updates synchronously when the theme toggle changes;
+- the displayed skeleton is repainted with the new colors immediately, without
+  waiting for the next hand-tracking frame (clear → connectors → landmarks
+  happen in one synchronous task, so no stale color or flicker can be shown);
+- toggling the theme before the camera ever produces a frame, or while no hand
+  is detected, still makes the very first hand result use the new palette;
+- resize keeps the WebGL renderer and the camera overlay sized and pixel-ratio
+  consistent, and repeated resizes never stack listeners or create a second
+  renderer;
+- `visibilitychange` pauses and resumes exactly one render loop and re-syncs
+  sizes on resume;
+- pinch still drives the explosion target and wrist movement still drives
+  rotation.
+
+### 2. Visual browser harness
+
+Serve the repository with any static server and open
+`tests/harness.html` (for example `python -m http.server` from the project
+root, then visit `http://localhost:8000/tests/harness.html`).
+
+The harness loads the unmodified `script.js` with local stubs replacing the
+CDN libraries. Buttons let you inject an open/closed fake hand, simulate a
+"no hand" frame, resize / DPR changes and tab visibility changes, and toggle
+the theme. The particle sphere and the camera overlay are drawn on real
+canvases with the active theme colors, so recoloring is directly visible.
+
+`tests/harness.html?autorun` runs the inline assertions automatically (useful
+for headless browser runs), while `?dark`, `?hand` and `?pinch` preset the
+theme and hand state for screenshots. Reference screenshots are stored as
+`tests/screenshot-light-hand.png` and `tests/screenshot-dark-hand.png`.
+
 ## Thanks
 
 - A big thank you to my friends Pierre and Yoann, always available to test and provide feedback on my projects.
