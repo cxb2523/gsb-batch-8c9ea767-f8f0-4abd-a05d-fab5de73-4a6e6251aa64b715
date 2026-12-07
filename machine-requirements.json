@@ -1,0 +1,3029 @@
+{
+  "fingerprint": "810fd151c1de3ee2",
+  "comfyui": {
+    "min": "0.45.0"
+  },
+  "classes": {
+    "AudioConcat": {
+      "inputs": [
+        "audio1",
+        "audio2",
+        "direction"
+      ],
+      "optional": true,
+      "workflows": [
+        "multi-scene-stitch"
+      ]
+    },
+    "AudioConcatenate": {
+      "inputs": [
+        "audio1",
+        "audio2",
+        "direction"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)"
+      ]
+    },
+    "BasicGuider": {
+      "inputs": [
+        "conditioning",
+        "model"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-image",
+        "minimax-h3-image-swap",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)"
+      ]
+    },
+    "BasicScheduler": {
+      "inputs": [
+        "denoise",
+        "model",
+        "scheduler",
+        "steps"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-image",
+        "minimax-h3-image-swap",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "minimax-h3-swap",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "BatchImagesNode": {
+      "inputs": [
+        "images.image0",
+        "images.image1",
+        "images.image2",
+        "images.image3",
+        "images.image4"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "multi-scene",
+        "music-video"
+      ]
+    },
+    "CFGGuider": {
+      "inputs": [
+        "cfg",
+        "model",
+        "negative",
+        "positive"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "CLIPLoader": {
+      "inputs": [
+        "clip_name",
+        "device",
+        "type"
+      ],
+      "optional": false,
+      "workflows": [
+        "image-edit",
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-image",
+        "minimax-h3-image-swap",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "minimax-h3-swap",
+        "minimax-music3",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "CLIPTextEncode": {
+      "inputs": [
+        "clip",
+        "text"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap",
+        "swap-mask-check"
+      ]
+    },
+    "CheckpointLoaderSimple": {
+      "inputs": [
+        "ckpt_name"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap",
+        "swap-mask-check"
+      ]
+    },
+    "ComfyMathExpression": {
+      "inputs": [
+        "expression",
+        "values.a",
+        "values.b",
+        "values.c"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "upscale"
+      ]
+    },
+    "ComfySwitchNode": {
+      "inputs": [
+        "on_false",
+        "on_true",
+        "switch"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-music3"
+      ]
+    },
+    "ConcatenateVideo": {
+      "inputs": [
+        "codec",
+        "complete_audio",
+        "videos.video0",
+        "videos.video1",
+        "videos.video10",
+        "videos.video11",
+        "videos.video12",
+        "videos.video13",
+        "videos.video14",
+        "videos.video15",
+        "videos.video16",
+        "videos.video17",
+        "videos.video18",
+        "videos.video19",
+        "videos.video2",
+        "videos.video20",
+        "videos.video21",
+        "videos.video22",
+        "videos.video23",
+        "videos.video24",
+        "videos.video25",
+        "videos.video26",
+        "videos.video27",
+        "videos.video28",
+        "videos.video29",
+        "videos.video3",
+        "videos.video30",
+        "videos.video31",
+        "videos.video32",
+        "videos.video33",
+        "videos.video34",
+        "videos.video35",
+        "videos.video36",
+        "videos.video37",
+        "videos.video38",
+        "videos.video39",
+        "videos.video4",
+        "videos.video40",
+        "videos.video41",
+        "videos.video42",
+        "videos.video43",
+        "videos.video44",
+        "videos.video45",
+        "videos.video46",
+        "videos.video47",
+        "videos.video48",
+        "videos.video49",
+        "videos.video5",
+        "videos.video50",
+        "videos.video51",
+        "videos.video52",
+        "videos.video53",
+        "videos.video54",
+        "videos.video55",
+        "videos.video56",
+        "videos.video57",
+        "videos.video58",
+        "videos.video59",
+        "videos.video6",
+        "videos.video60",
+        "videos.video61",
+        "videos.video62",
+        "videos.video63",
+        "videos.video64",
+        "videos.video65",
+        "videos.video66",
+        "videos.video67",
+        "videos.video68",
+        "videos.video69",
+        "videos.video7",
+        "videos.video70",
+        "videos.video71",
+        "videos.video72",
+        "videos.video73",
+        "videos.video74",
+        "videos.video75",
+        "videos.video76",
+        "videos.video77",
+        "videos.video78",
+        "videos.video79",
+        "videos.video8",
+        "videos.video80",
+        "videos.video81",
+        "videos.video82",
+        "videos.video83",
+        "videos.video84",
+        "videos.video85",
+        "videos.video86",
+        "videos.video87",
+        "videos.video88",
+        "videos.video89",
+        "videos.video9",
+        "videos.video90",
+        "videos.video91",
+        "videos.video92",
+        "videos.video93",
+        "videos.video94",
+        "videos.video95",
+        "videos.video96",
+        "videos.video97",
+        "videos.video98",
+        "videos.video99"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "multi-scene-stitch",
+        "music-video-stitch"
+      ]
+    },
+    "ConditioningZeroOut": {
+      "inputs": [
+        "conditioning"
+      ],
+      "optional": false,
+      "workflows": [
+        "image-edit",
+        "minimax-music3"
+      ]
+    },
+    "CreateVideo": {
+      "inputs": [
+        "audio",
+        "bit_depth",
+        "fps",
+        "images"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "minimax-h3-swap",
+        "swap-mask-check"
+      ]
+    },
+    "EmptyAudio": {
+      "inputs": [
+        "channels",
+        "duration",
+        "sample_rate"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)"
+      ]
+    },
+    "EmptyImage": {
+      "inputs": [
+        "batch_size",
+        "color",
+        "height",
+        "width"
+      ],
+      "optional": false,
+      "workflows": [
+        "swap-mask-check"
+      ]
+    },
+    "EmptyMiniMaxH3LatentAV": {
+      "inputs": [
+        "height",
+        "length",
+        "width"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)"
+      ]
+    },
+    "EmptyMiniMaxMusic3LatentAudio": {
+      "inputs": [
+        "batch_size",
+        "seconds"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-music3"
+      ]
+    },
+    "EndLoop": {
+      "inputs": [
+        "accumulate",
+        "next_iteration_value",
+        "output_value"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap"
+      ]
+    },
+    "FrameInterpolate": {
+      "inputs": [
+        "images",
+        "interp_model",
+        "multiplier"
+      ],
+      "optional": false,
+      "workflows": [
+        "upscale"
+      ]
+    },
+    "FrameInterpolationModelLoader": {
+      "inputs": [
+        "model_name"
+      ],
+      "optional": false,
+      "workflows": [
+        "upscale"
+      ]
+    },
+    "GetImageSize": {
+      "inputs": [
+        "image"
+      ],
+      "optional": false,
+      "workflows": [
+        "image-edit",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-image-swap",
+        "minimax-h3-swap",
+        "swap-mask-check"
+      ]
+    },
+    "GetImageSizeAndCount": {
+      "inputs": [
+        "image"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)"
+      ]
+    },
+    "GetVideoComponents": {
+      "inputs": [
+        "video"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-swap"
+      ]
+    },
+    "GrowMask": {
+      "inputs": [
+        "expand",
+        "mask",
+        "tapered_corners"
+      ],
+      "optional": true,
+      "workflows": [
+        "minimax-h3-swap"
+      ]
+    },
+    "H3RelayAppendWindow": {
+      "inputs": [
+        "audio",
+        "frames",
+        "initial_history",
+        "previous",
+        "window"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap"
+      ]
+    },
+    "H3RelayApplyEditMask": {
+      "inputs": [
+        "latent",
+        "mask",
+        "source_latent"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap"
+      ]
+    },
+    "H3RelayApplyHistory": {
+      "inputs": [
+        "audio",
+        "audio_vae",
+        "first_frame_guide",
+        "frames",
+        "history_frames",
+        "latent",
+        "positive",
+        "target_audio_guide",
+        "vae"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap"
+      ]
+    },
+    "H3RelayExpandMask": {
+      "inputs": [
+        "expansion_px",
+        "images",
+        "masks",
+        "source_frames"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap"
+      ]
+    },
+    "H3RelayFinishWindows": {
+      "inputs": [
+        "audio_mode",
+        "source_audio",
+        "state"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap"
+      ]
+    },
+    "H3RelayPrepareSource": {
+      "inputs": [
+        "duration_seconds",
+        "missing_audio",
+        "resolution",
+        "video"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap",
+        "swap-mask-check"
+      ]
+    },
+    "H3RelayRecoverMasks": {
+      "inputs": [
+        "conditioning",
+        "images",
+        "masks",
+        "model",
+        "recover_empty_frames",
+        "selection",
+        "source_frames"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap",
+        "swap-mask-check"
+      ]
+    },
+    "H3RelayRefineMask": {
+      "inputs": [
+        "frame",
+        "image",
+        "model",
+        "negative_coords",
+        "positive_coords",
+        "prior_file"
+      ],
+      "optional": true,
+      "workflows": [
+        "minimax-h3-swap",
+        "swap-mask-check"
+      ]
+    },
+    "H3RelaySamplingMemory": {
+      "inputs": [
+        "activation_memory_gib",
+        "conditioning",
+        "latent",
+        "model"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap"
+      ]
+    },
+    "H3RelaySelectMask": {
+      "inputs": [
+        "index",
+        "masks",
+        "selection"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap",
+        "swap-mask-check"
+      ]
+    },
+    "H3RelayTextMemory": {
+      "inputs": [
+        "clip"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap"
+      ]
+    },
+    "H3RelayWindowInputs": {
+      "inputs": [
+        "fps",
+        "history_audio_mode",
+        "initial_history",
+        "iteration_index",
+        "mask",
+        "previous",
+        "reference_history",
+        "resize_anchor",
+        "source",
+        "source_audio",
+        "window"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap"
+      ]
+    },
+    "H3RelayWindowPlan": {
+      "inputs": [
+        "history_frames",
+        "initial_history",
+        "schedule",
+        "seed",
+        "seed_mode",
+        "seed_overrides",
+        "source_frames",
+        "window_frames"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap"
+      ]
+    },
+    "ImageBatch": {
+      "inputs": [
+        "image1",
+        "image2"
+      ],
+      "optional": false,
+      "workflows": [
+        "upscale"
+      ]
+    },
+    "ImageCompositeMasked": {
+      "inputs": [
+        "destination",
+        "mask",
+        "resize_source",
+        "source",
+        "x",
+        "y"
+      ],
+      "optional": false,
+      "workflows": [
+        "swap-mask-check"
+      ]
+    },
+    "ImageFromBatch": {
+      "inputs": [
+        "batch_index",
+        "image",
+        "length"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "minimax-h3-swap",
+        "swap-mask-check",
+        "upscale"
+      ]
+    },
+    "ImageScaleToTotalPixels": {
+      "inputs": [
+        "image",
+        "megapixels",
+        "resolution_steps",
+        "upscale_method"
+      ],
+      "optional": false,
+      "workflows": [
+        "image-edit",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-image-swap",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-swap"
+      ]
+    },
+    "ImageToMask": {
+      "inputs": [
+        "channel",
+        "image"
+      ],
+      "optional": true,
+      "workflows": [
+        "minimax-h3-swap"
+      ]
+    },
+    "KSampler": {
+      "inputs": [
+        "cfg",
+        "denoise",
+        "latent_image",
+        "model",
+        "negative",
+        "positive",
+        "sampler_name",
+        "scheduler",
+        "seed",
+        "steps"
+      ],
+      "optional": false,
+      "workflows": [
+        "image-edit",
+        "minimax-music3",
+        "upscale (SeedVR2)"
+      ]
+    },
+    "KSamplerSelect": {
+      "inputs": [
+        "sampler_name"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-image",
+        "minimax-h3-image-swap",
+        "minimax-h3-ref",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "minimax-h3-swap",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "LTXVAudioVideoMask": {
+      "inputs": [
+        "audio_end_time",
+        "audio_start_time",
+        "existing_mask_mode",
+        "max_length",
+        "video_end_time",
+        "video_fps",
+        "video_latent",
+        "video_start_time"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)"
+      ]
+    },
+    "LTXVConcatAVLatent": {
+      "inputs": [
+        "audio_latent",
+        "video_latent"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "LTXVFreezeLatent": {
+      "inputs": [
+        "latent"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "LTXVSeparateAVLatent": {
+      "inputs": [
+        "av_latent"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "minimax-h3-swap",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "LatentCut": {
+      "inputs": [
+        "amount",
+        "dim",
+        "index",
+        "samples"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)"
+      ]
+    },
+    "LoadAudio": {
+      "inputs": [
+        "audio"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-swap (Change the voice too)",
+        "multi-scene-stitch",
+        "music-video-stitch",
+        "voice-join",
+        "voice-speakers",
+        "voice-swap"
+      ]
+    },
+    "LoadImage": {
+      "inputs": [
+        "image"
+      ],
+      "optional": false,
+      "workflows": [
+        "image-edit",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-image-swap",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-swap",
+        "multi-scene",
+        "music-video"
+      ]
+    },
+    "LoadLatent": {
+      "inputs": [
+        "latent"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)"
+      ]
+    },
+    "LoadVideo": {
+      "inputs": [
+        "file"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-swap",
+        "multi-scene-stitch",
+        "music-video-stitch",
+        "swap-mask-check",
+        "voice-join",
+        "voice-swap"
+      ]
+    },
+    "LoraLoaderModelOnly": {
+      "inputs": [
+        "lora_name",
+        "model",
+        "strength_model"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-image-swap",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-swap",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "MaskComposite": {
+      "inputs": [
+        "destination",
+        "operation",
+        "source",
+        "x",
+        "y"
+      ],
+      "optional": false,
+      "workflows": [
+        "swap-mask-check"
+      ]
+    },
+    "MaskToImage": {
+      "inputs": [
+        "mask"
+      ],
+      "optional": true,
+      "workflows": [
+        "minimax-h3-swap"
+      ]
+    },
+    "MiniMaxH3AddGuide": {
+      "inputs": [
+        "audio",
+        "audio_vae",
+        "frame_idx",
+        "latent",
+        "positive"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap"
+      ]
+    },
+    "MiniMaxH3ImageConditioning": {
+      "inputs": [
+        "clip",
+        "height",
+        "images.image_1",
+        "images.image_2",
+        "prompt",
+        "vae",
+        "width"
+      ],
+      "optional": false,
+      "workflows": [
+        "image-edit",
+        "minimax-h3-image",
+        "minimax-h3-image-swap"
+      ]
+    },
+    "MiniMaxH3ImageToVideo": {
+      "inputs": [
+        "clip",
+        "first_frame",
+        "height",
+        "length",
+        "prompt",
+        "vae",
+        "width"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)"
+      ]
+    },
+    "MiniMaxH3ReferenceToVideo": {
+      "inputs": [
+        "audio_vae",
+        "clip",
+        "height",
+        "length",
+        "prompt",
+        "ref_audios.ref_audio_0",
+        "ref_audios.ref_audio_1",
+        "ref_audios.ref_audio_2",
+        "ref_image_size",
+        "ref_images.ref_image_0",
+        "ref_images.ref_image_1",
+        "ref_images.ref_image_2",
+        "ref_images.ref_image_3",
+        "ref_video_audios.ref_video_audio_0",
+        "ref_videos.ref_video_0",
+        "vae",
+        "width"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "minimax-h3-swap",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "MiniMaxH3SigmaShift": {
+      "inputs": [
+        "model",
+        "shift_audio",
+        "shift_video"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "MiniMaxH3TurboLoRA": {
+      "inputs": [
+        "lora_name",
+        "low_vram",
+        "model",
+        "strength"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-ref",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (turbo)"
+      ]
+    },
+    "MiniMaxH3TurboSampler": {
+      "inputs": [],
+      "optional": false,
+      "workflows": [
+        "minimax-h3 (4-step)",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)"
+      ]
+    },
+    "MiniMaxMusic3TextEncode": {
+      "inputs": [
+        "caption",
+        "cfg_scale",
+        "clip",
+        "lyrics",
+        "max_duration",
+        "seed",
+        "top_k"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-music3"
+      ]
+    },
+    "ModelAttentionBackend": {
+      "inputs": [
+        "attention",
+        "model"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "PathchSageAttentionKJ": {
+      "inputs": [
+        "allow_compile",
+        "model",
+        "sage_attention"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3 (sage)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref2v (sage)"
+      ]
+    },
+    "PreviewAny": {
+      "inputs": [
+        "source"
+      ],
+      "optional": true,
+      "workflows": [
+        "minimax-h3-extend",
+        "minimax-h3-image",
+        "minimax-h3-ref",
+        "minimax-h3-ref2v",
+        "multi-scene",
+        "music-video"
+      ]
+    },
+    "PrimitiveFloat": {
+      "inputs": [
+        "value"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)"
+      ]
+    },
+    "PrimitiveStringMultiline": {
+      "inputs": [
+        "value"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-image",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "minimax-music3",
+        "multi-scene",
+        "multi-scene-stitch",
+        "music-video",
+        "music-video-stitch"
+      ]
+    },
+    "RTXVideoSuperResolution": {
+      "inputs": [
+        "image_encoding",
+        "images",
+        "quality",
+        "resize_type",
+        "resize_type.scale",
+        "strength"
+      ],
+      "optional": false,
+      "workflows": [
+        "upscale"
+      ]
+    },
+    "RandomImageFromBatch": {
+      "inputs": [
+        "end_index",
+        "input",
+        "max_distance",
+        "min_distance",
+        "num_frames",
+        "randomness",
+        "seed",
+        "start_index"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)"
+      ]
+    },
+    "RandomNoise": {
+      "inputs": [
+        "noise_seed"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-image",
+        "minimax-h3-image-swap",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "minimax-h3-swap",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "RegexReplace": {
+      "inputs": [
+        "case_insensitive",
+        "count",
+        "dotall",
+        "multiline",
+        "regex_pattern",
+        "replace",
+        "string"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-music3"
+      ]
+    },
+    "RepeatImageBatch": {
+      "inputs": [
+        "amount",
+        "image"
+      ],
+      "optional": false,
+      "workflows": [
+        "upscale"
+      ]
+    },
+    "ResizeImageMaskNode": {
+      "inputs": [
+        "input",
+        "resize_type",
+        "resize_type.shorter_size",
+        "scale_method"
+      ],
+      "optional": false,
+      "workflows": [
+        "upscale",
+        "upscale (SeedVR2)"
+      ]
+    },
+    "ResolutionSelector": {
+      "inputs": [
+        "aspect_ratio",
+        "megapixels",
+        "multiple"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-image",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)"
+      ]
+    },
+    "SAM3_Detect": {
+      "inputs": [
+        "bboxes",
+        "conditioning",
+        "image",
+        "individual_masks",
+        "model",
+        "refine_iterations",
+        "threshold"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap",
+        "swap-mask-check"
+      ]
+    },
+    "SAM3_TrackToMask": {
+      "inputs": [
+        "object_indices",
+        "track_data"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap",
+        "swap-mask-check"
+      ]
+    },
+    "SAM3_VideoTrack": {
+      "inputs": [
+        "conditioning",
+        "detect_interval",
+        "detection_threshold",
+        "images",
+        "initial_mask",
+        "max_objects",
+        "model"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap",
+        "swap-mask-check"
+      ]
+    },
+    "SamplerCustomAdvanced": {
+      "inputs": [
+        "guider",
+        "latent_image",
+        "noise",
+        "sampler",
+        "sigmas"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-image",
+        "minimax-h3-image-swap",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "minimax-h3-swap",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "SaveAudio": {
+      "inputs": [
+        "audio",
+        "filename_prefix"
+      ],
+      "optional": false,
+      "workflows": [
+        "voice-swap"
+      ]
+    },
+    "SaveAudioAdvanced": {
+      "inputs": [
+        "audio",
+        "filename_prefix",
+        "format",
+        "format.quality"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-music3"
+      ]
+    },
+    "SaveImage": {
+      "inputs": [
+        "filename_prefix",
+        "images"
+      ],
+      "optional": false,
+      "workflows": [
+        "image-edit",
+        "minimax-h3-image",
+        "minimax-h3-image-swap",
+        "minimax-h3-swap"
+      ]
+    },
+    "SaveLatent": {
+      "inputs": [
+        "filename_prefix",
+        "samples"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)"
+      ]
+    },
+    "SaveVideo": {
+      "inputs": [
+        "codec",
+        "filename_prefix",
+        "format",
+        "format.codec",
+        "format.codec.encoding",
+        "format.codec.encoding.crf",
+        "video",
+        "video-preview"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "minimax-h3-swap",
+        "multi-scene-stitch",
+        "music-video-stitch",
+        "swap-mask-check",
+        "voice-join",
+        "voice-swap"
+      ]
+    },
+    "SeedNode": {
+      "inputs": [
+        "seed"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-music3"
+      ]
+    },
+    "SeedVR2Conditioning": {
+      "inputs": [
+        "model",
+        "vae_conditioning"
+      ],
+      "optional": true,
+      "workflows": [
+        "upscale (SeedVR2)"
+      ]
+    },
+    "SeedVR2PostProcessing": {
+      "inputs": [
+        "color_correction_method",
+        "images",
+        "original_resized_images"
+      ],
+      "optional": true,
+      "workflows": [
+        "upscale (SeedVR2)"
+      ]
+    },
+    "SeedVR2Preprocess": {
+      "inputs": [
+        "resized_images"
+      ],
+      "optional": true,
+      "workflows": [
+        "upscale (SeedVR2)"
+      ]
+    },
+    "SeedVR2TemporalChunk": {
+      "inputs": [
+        "chunking_mode",
+        "chunking_mode.frames_per_chunk",
+        "latent",
+        "temporal_overlap"
+      ],
+      "optional": true,
+      "workflows": [
+        "upscale (SeedVR2)"
+      ]
+    },
+    "SeedVR2TemporalMerge": {
+      "inputs": [
+        "latents",
+        "temporal_overlap"
+      ],
+      "optional": true,
+      "workflows": [
+        "upscale (SeedVR2)"
+      ]
+    },
+    "SelectCLIPDevice": {
+      "inputs": [
+        "clip",
+        "device"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap"
+      ]
+    },
+    "SolidMask": {
+      "inputs": [
+        "height",
+        "value",
+        "width"
+      ],
+      "optional": false,
+      "workflows": [
+        "swap-mask-check"
+      ]
+    },
+    "SorantVoiceCleanUp": {
+      "inputs": [
+        "mode",
+        "voice"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap (Change the voice too)",
+        "voice-swap"
+      ]
+    },
+    "SorantVoiceConvert": {
+      "inputs": [
+        "clarity",
+        "engine",
+        "likeness",
+        "match_pitch",
+        "polish",
+        "reference",
+        "seed",
+        "spans",
+        "steps",
+        "trim_reference",
+        "voice"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap (Change the voice too)",
+        "voice-swap"
+      ]
+    },
+    "SorantVoiceFindSpeakers": {
+      "inputs": [
+        "expected_speakers",
+        "threshold",
+        "video",
+        "voice"
+      ],
+      "optional": false,
+      "workflows": [
+        "voice-speakers"
+      ]
+    },
+    "SorantVoiceJoinWindows": {
+      "inputs": [
+        "fade",
+        "keep_background",
+        "match_loudness",
+        "original",
+        "seam_fade",
+        "spans",
+        "windows"
+      ],
+      "optional": false,
+      "workflows": [
+        "voice-join"
+      ]
+    },
+    "SorantVoiceLoadWindow": {
+      "inputs": [
+        "fps",
+        "frames",
+        "megapixels",
+        "multiple",
+        "sound",
+        "start",
+        "video"
+      ],
+      "optional": true,
+      "workflows": [
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "SorantVoiceRemix": {
+      "inputs": [
+        "background",
+        "voice",
+        "voice_gain_db"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap (Change the voice too)",
+        "voice-swap"
+      ]
+    },
+    "SorantVoiceSeparate": {
+      "inputs": [
+        "audio"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap (Change the voice too)",
+        "voice-speakers",
+        "voice-swap"
+      ]
+    },
+    "SorantVoiceSoundtrack": {
+      "inputs": [
+        "audio",
+        "video"
+      ],
+      "optional": false,
+      "workflows": [
+        "voice-join",
+        "voice-swap"
+      ]
+    },
+    "SorantVoiceSplice": {
+      "inputs": [
+        "fade",
+        "keep_background",
+        "match_loudness",
+        "new",
+        "offset",
+        "original",
+        "spans"
+      ],
+      "optional": true,
+      "workflows": [
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "SorantVoiceTranscribe": {
+      "inputs": [
+        "language",
+        "voice"
+      ],
+      "optional": true,
+      "workflows": [
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "SorantVoiceWindowWords": {
+      "inputs": [
+        "chosen_line",
+        "end",
+        "other_line",
+        "silent_template",
+        "spans",
+        "start",
+        "template",
+        "transcript"
+      ],
+      "optional": true,
+      "workflows": [
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "SpectrumApplyMiniMaxH3": {
+      "inputs": [
+        "anchor_residual_feedback",
+        "audio_blend_weight",
+        "blend_weight",
+        "bootstrap_first_forecast",
+        "debug",
+        "degree",
+        "enabled",
+        "flex_window",
+        "history_storage",
+        "max_history",
+        "model",
+        "model_aware_mode",
+        "model_aware_replay_generic_correction",
+        "model_aware_risk_threshold",
+        "model_aware_trust_shrinkage",
+        "offline_archive_storage",
+        "offline_smoothing_replay",
+        "ridge_lambda",
+        "selective_rollback_correction",
+        "tail_actual_steps",
+        "warmup_steps",
+        "window_size"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3 (spectrum)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref2v (spectrum)"
+      ]
+    },
+    "StartLoop": {
+      "inputs": [
+        "cache_iterations",
+        "mode",
+        "mode.num_iterations"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap"
+      ]
+    },
+    "StringConcatenate": {
+      "inputs": [
+        "delimiter",
+        "string_a",
+        "string_b"
+      ],
+      "optional": true,
+      "workflows": [
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref2v (style, vhs tape)"
+      ]
+    },
+    "TrimAudioDuration": {
+      "inputs": [
+        "audio",
+        "duration",
+        "start_index"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "multi-scene-stitch",
+        "music-video-stitch",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "UNETLoader": {
+      "inputs": [
+        "unet_name",
+        "weight_dtype"
+      ],
+      "optional": false,
+      "workflows": [
+        "image-edit",
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-image",
+        "minimax-h3-image-swap",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "minimax-h3-swap",
+        "minimax-music3",
+        "upscale (SeedVR2)",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "VAEDecode": {
+      "inputs": [
+        "samples",
+        "vae"
+      ],
+      "optional": false,
+      "workflows": [
+        "image-edit",
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-image",
+        "minimax-h3-image-swap",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "minimax-h3-swap"
+      ]
+    },
+    "VAEDecodeAudio": {
+      "inputs": [
+        "samples",
+        "vae"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "minimax-h3-swap",
+        "minimax-music3",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "VAEDecodeAudioTiled": {
+      "inputs": [
+        "overlap",
+        "samples",
+        "tile_size",
+        "vae"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-music3"
+      ]
+    },
+    "VAEDecodeTiled": {
+      "inputs": [
+        "overlap",
+        "samples",
+        "temporal_overlap",
+        "temporal_size",
+        "tile_size",
+        "vae"
+      ],
+      "optional": true,
+      "workflows": [
+        "upscale (SeedVR2)"
+      ]
+    },
+    "VAEEncode": {
+      "inputs": [
+        "pixels",
+        "vae"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "VAEEncodeAudio": {
+      "inputs": [
+        "audio",
+        "vae"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "VAEEncodeTiled": {
+      "inputs": [
+        "overlap",
+        "pixels",
+        "temporal_overlap",
+        "temporal_size",
+        "tile_size",
+        "vae"
+      ],
+      "optional": true,
+      "workflows": [
+        "upscale (SeedVR2)"
+      ]
+    },
+    "VAELoader": {
+      "inputs": [
+        "vae_name"
+      ],
+      "optional": false,
+      "workflows": [
+        "image-edit",
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-image",
+        "minimax-h3-image-swap",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "minimax-h3-swap",
+        "minimax-music3",
+        "upscale (SeedVR2)",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "VHS_BatchManager": {
+      "inputs": [
+        "frames_per_batch"
+      ],
+      "optional": false,
+      "workflows": [
+        "upscale"
+      ]
+    },
+    "VHS_LoadVideo": {
+      "inputs": [
+        "custom_height",
+        "custom_width",
+        "force_rate",
+        "frame_load_cap",
+        "meta_batch",
+        "select_every_nth",
+        "skip_first_frames",
+        "video"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "upscale"
+      ]
+    },
+    "VHS_SelectEveryNthImage": {
+      "inputs": [
+        "images",
+        "select_every_nth",
+        "skip_first_images"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)"
+      ]
+    },
+    "VHS_VideoCombine": {
+      "inputs": [
+        "audio",
+        "crf",
+        "filename_prefix",
+        "format",
+        "frame_rate",
+        "images",
+        "loop_count",
+        "meta_batch",
+        "pingpong",
+        "pix_fmt",
+        "save_metadata",
+        "save_output",
+        "trim_to_audio"
+      ],
+      "optional": false,
+      "workflows": [
+        "upscale"
+      ]
+    },
+    "VHS_VideoInfoLoaded": {
+      "inputs": [
+        "video_info"
+      ],
+      "optional": false,
+      "workflows": [
+        "upscale"
+      ]
+    },
+    "VercelAIGatewayDescribeImage": {
+      "inputs": [
+        "batch_mode",
+        "image",
+        "max_image_side",
+        "max_tokens",
+        "model",
+        "prompt",
+        "seed",
+        "strip_thinking",
+        "system_prompt",
+        "temperature"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "multi-scene",
+        "music-video"
+      ]
+    },
+    "VercelAIGatewayGenerateText": {
+      "inputs": [
+        "max_tokens",
+        "model",
+        "prompt",
+        "seed",
+        "strip_thinking",
+        "system_prompt",
+        "temperature"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-image",
+        "minimax-h3-ref",
+        "minimax-music3",
+        "multi-scene",
+        "music-video"
+      ]
+    },
+    "Video Slice": {
+      "inputs": [
+        "duration",
+        "start_time",
+        "strict_duration",
+        "video"
+      ],
+      "optional": false,
+      "workflows": [
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-swap",
+        "swap-mask-check"
+      ]
+    },
+    "VideoTrim": {
+      "inputs": [
+        "strict_duration",
+        "trim",
+        "video"
+      ],
+      "optional": true,
+      "workflows": [
+        "music-video-stitch"
+      ]
+    }
+  },
+  "models": {
+    "film_net_fp16.safetensors": {
+      "loader": "FrameInterpolationModelLoader",
+      "input": "model_name",
+      "optional": true,
+      "workflows": [
+        "upscale"
+      ]
+    },
+    "h3_character_swap_v1.5.safetensors": {
+      "loader": "LoraLoaderModelOnly",
+      "input": "lora_name",
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap"
+      ]
+    },
+    "h3_image_character_swap_v1.safetensors": {
+      "loader": "LoraLoaderModelOnly",
+      "input": "lora_name",
+      "optional": false,
+      "workflows": [
+        "minimax-h3-image-swap"
+      ]
+    },
+    "minimax_h3_audio_vae_fp32.safetensors": {
+      "loader": "VAELoader",
+      "input": "vae_name",
+      "optional": false,
+      "workflows": [
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "minimax-h3-swap",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "minimax_h3_fl2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors": {
+      "loader": "LoraLoaderModelOnly",
+      "input": "lora_name",
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "minimax_h3_fl2va_bf16.safetensors": {
+      "loader": "UNETLoader",
+      "input": "unet_name",
+      "optional": true,
+      "workflows": [
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape)"
+      ]
+    },
+    "minimax_h3_fl2va_pruned_fp8_scaled.safetensors": {
+      "loader": "UNETLoader",
+      "input": "unet_name",
+      "optional": true,
+      "workflows": [
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)"
+      ]
+    },
+    "minimax_h3_fl2va_pruned_int8_convrot.safetensors": {
+      "loader": "UNETLoader",
+      "input": "unet_name",
+      "optional": false,
+      "workflows": [
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (turbo)"
+      ]
+    },
+    "minimax_h3_image_pruned_int8_convrot.safetensors": {
+      "loader": "UNETLoader",
+      "input": "unet_name",
+      "optional": false,
+      "workflows": [
+        "image-edit",
+        "minimax-h3-image",
+        "minimax-h3-image-swap"
+      ]
+    },
+    "minimax_h3_image_vae_fp16.safetensors": {
+      "loader": "VAELoader",
+      "input": "vae_name",
+      "optional": false,
+      "workflows": [
+        "image-edit",
+        "minimax-h3-image",
+        "minimax-h3-image-swap"
+      ]
+    },
+    "minimax_h3_ref2va_bf16.safetensors": {
+      "loader": "UNETLoader",
+      "input": "unet_name",
+      "optional": true,
+      "workflows": [
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref2v (style, vhs tape)"
+      ]
+    },
+    "minimax_h3_ref2va_pruned_int8_convrot.safetensors": {
+      "loader": "UNETLoader",
+      "input": "unet_name",
+      "optional": false,
+      "workflows": [
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (turbo)",
+        "minimax-h3-swap",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "minimax_h3_turbo_v4_step600_ema.safetensors": {
+      "loader": "MiniMaxH3TurboLoRA",
+      "input": "lora_name",
+      "optional": false,
+      "workflows": [
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-ref",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (turbo)"
+      ]
+    },
+    "minimax_h3_video_vae_fp16.safetensors": {
+      "loader": "VAELoader",
+      "input": "vae_name",
+      "optional": false,
+      "workflows": [
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "minimax-h3-swap",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "minimax_music3_dav.safetensors": {
+      "loader": "VAELoader",
+      "input": "vae_name",
+      "optional": false,
+      "workflows": [
+        "minimax-music3"
+      ]
+    },
+    "minimax_music3_dit_fp16.safetensors": {
+      "loader": "UNETLoader",
+      "input": "unet_name",
+      "optional": false,
+      "workflows": [
+        "minimax-music3"
+      ]
+    },
+    "minimax_music3_text_encoder_pruned_int8_convrot.safetensors": {
+      "loader": "CLIPLoader",
+      "input": "clip_name",
+      "optional": false,
+      "workflows": [
+        "minimax-music3"
+      ]
+    },
+    "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors": {
+      "loader": "CLIPLoader",
+      "input": "clip_name",
+      "optional": false,
+      "workflows": [
+        "image-edit",
+        "minimax-h3",
+        "minimax-h3 (4-step)",
+        "minimax-h3 (sage)",
+        "minimax-h3 (spectrum)",
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3 (turbo)",
+        "minimax-h3-extend",
+        "minimax-h3-extend (4-step)",
+        "minimax-h3-extend (sage)",
+        "minimax-h3-extend (spectrum)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-extend (turbo)",
+        "minimax-h3-i2v",
+        "minimax-h3-i2v (4-step)",
+        "minimax-h3-i2v (sage)",
+        "minimax-h3-i2v (spectrum)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (turbo)",
+        "minimax-h3-image",
+        "minimax-h3-image-swap",
+        "minimax-h3-ref",
+        "minimax-h3-ref (4-step)",
+        "minimax-h3-ref (sage)",
+        "minimax-h3-ref (spectrum)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref (turbo)",
+        "minimax-h3-ref2v",
+        "minimax-h3-ref2v (4-step)",
+        "minimax-h3-ref2v (sage)",
+        "minimax-h3-ref2v (spectrum)",
+        "minimax-h3-ref2v (style, vhs tape)",
+        "minimax-h3-ref2v (turbo)",
+        "minimax-h3-swap",
+        "voice-swap (MiniMax H3 as the voice model)"
+      ]
+    },
+    "rife_v4.26.safetensors": {
+      "loader": "FrameInterpolationModelLoader",
+      "input": "model_name",
+      "optional": false,
+      "workflows": [
+        "upscale"
+      ]
+    },
+    "sam3.1_multiplex_fp16.safetensors": {
+      "loader": "CheckpointLoaderSimple",
+      "input": "ckpt_name",
+      "optional": false,
+      "workflows": [
+        "minimax-h3-swap",
+        "swap-mask-check"
+      ]
+    },
+    "seedvr2_7b_sharp_int8_convrot.safetensors": {
+      "loader": "UNETLoader",
+      "input": "unet_name",
+      "optional": true,
+      "workflows": [
+        "upscale (SeedVR2)"
+      ]
+    },
+    "seedvr2_ema_vae_fp16.safetensors": {
+      "loader": "VAELoader",
+      "input": "vae_name",
+      "optional": true,
+      "workflows": [
+        "upscale (SeedVR2)"
+      ]
+    },
+    "vh5tape-comfyui.safetensors": {
+      "loader": "LoraLoaderModelOnly",
+      "input": "lora_name",
+      "optional": true,
+      "workflows": [
+        "minimax-h3 (style, vhs tape)",
+        "minimax-h3 (style, vhs tape, lighter base)",
+        "minimax-h3-extend (style, vhs tape)",
+        "minimax-h3-extend (style, vhs tape, lighter base)",
+        "minimax-h3-i2v (style, vhs tape)",
+        "minimax-h3-i2v (style, vhs tape, lighter base)",
+        "minimax-h3-ref (style, vhs tape)",
+        "minimax-h3-ref2v (style, vhs tape)"
+      ]
+    }
+  }
+}

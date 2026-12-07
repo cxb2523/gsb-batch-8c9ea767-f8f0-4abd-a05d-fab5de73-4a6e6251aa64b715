@@ -1,0 +1,563 @@
+"use client";
+
+import { AddFileRow } from "@/components/ui/add-file-row";
+import { Film } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Button, Spinner } from "@/components/ui/button";
+import { CameraIcon } from "@/components/ui/camera-capture";
+import { ClipPlayer } from "@/components/ui/clip-player";
+import {
+  VideoCapture,
+  videoCaptureAvailable,
+} from "@/components/ui/video-capture";
+import { ApiError, withToken } from "@/lib/client";
+import { uploadToComfy } from "@/lib/upload";
+import { LARGE_UPLOAD_MAX_BYTES } from "@/lib/upload-limits";
+
+/**
+ * The most a clip picked off disk may weigh. Past the 4.5 MB a Vercel function
+ * accepts, the upload goes to Blob storage first and is copied on from there —
+ * see uploadToComfy — so this is the claim route's ceiling, not Vercel's.
+ *
+ * It does not apply to Remix, Extend or Upscale, which copy a clip between
+ * ComfyUI's own directories server-side and never move the bytes through the
+ * browser.
+ */
+const MAX_UPLOAD_BYTES = LARGE_UPLOAD_MAX_BYTES;
+
+/**
+ * What the in-app recorder aims its bitrate at. Far under the upload ceiling
+ * on purpose: the recorder spends whatever budget it is given, and a webcam
+ * take does not get better past about 12 Mbit/s for 20 seconds — it only gets
+ * slower to upload.
+ */
+const RECORDING_MAX_BYTES = 32 * 1024 * 1024;
+
+/**
+ * Both workflows that take a clip generate at its own dimensions — a remix at
+ * the size of its frames, an extension at the size of its last one — so an
+ * oversized clip is not merely slow, it asks the model for a canvas it was
+ * never built for. MiniMax H3's is a 768px short edge, capped at 768x1344.
+ *
+ * Checked here rather than server-side because reading a video's dimensions
+ * needs a decoder, and the browser already has one. Catching it before the
+ * upload also saves sending a file that was never going to work.
+ */
+const MAX_LONG_EDGE = 1344;
+const MAX_SHORT_EDGE = 768;
+/**
+ * The same ceiling the generating workflows put on their own duration, and the
+ * default for a control that does not ask for a tighter one.
+ *
+ * A control may: Reference to Video's clip slot is capped at the 15 seconds
+ * MiniMax documents for a reference video, and floored above zero because the
+ * node refuses anything under five frames outright. See `VideoParam`.
+ */
+const MAX_SECONDS = 20;
+
+interface Probe {
+  width: number;
+  height: number;
+  seconds: number;
+}
+
+/**
+ * Pull dimensions and duration out of a file before uploading it.
+ *
+ * Doubles as a format check: anything the browser cannot decode fails here,
+ * which is a fair proxy for what ComfyUI's own decoder will accept.
+ */
+function probe(file: File): Promise<Probe> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    video.preload = "metadata";
+    video.muted = true;
+
+    const done = (fn: () => void) => {
+      URL.revokeObjectURL(url);
+      fn();
+    };
+
+    /**
+     * Report what the element knows, once it knows it.
+     *
+     * A file written by MediaRecorder reports `Infinity` here and always will:
+     * it is a fragmented container whose header was written before the length
+     * was known and never rewritten. Seeking past the end forces the element to
+     * scan for the real duration, which is the long-standing way to get a
+     * number out of one — and without it a recording skips both duration checks
+     * below, because they are guarded on the value being finite. That is how a
+     * fifteen-second clip got past a six-second cap.
+     */
+    const settle = () => {
+      if (Number.isFinite(video.duration)) {
+        done(() =>
+          resolve({
+            width: video.videoWidth,
+            height: video.videoHeight,
+            seconds: video.duration,
+          }),
+        );
+        return;
+      }
+
+      video.ontimeupdate = () => {
+        video.ontimeupdate = null;
+        done(() =>
+          resolve({
+            width: video.videoWidth,
+            height: video.videoHeight,
+            seconds: video.duration,
+          }),
+        );
+      };
+      // Any time past the end will do; the element clamps to what it finds.
+      video.currentTime = 1e101;
+    };
+
+    video.onloadedmetadata = settle;
+    video.onerror = () =>
+      done(() =>
+        reject(
+          new Error(
+            "That file could not be read as a video. Try an MP4, WebM or MOV.",
+          ),
+        ),
+      );
+
+    video.src = url;
+  });
+}
+
+/** How long, and how large, a clip this particular control takes. */
+interface Limits {
+  minSeconds: number;
+  maxSeconds: number;
+  maxShortEdge: number;
+  maxLongEdge: number;
+}
+
+/** The reason a clip cannot be used, or null when it can. */
+function rejectionFor(
+  file: File,
+  { width, height, seconds }: Probe,
+  { minSeconds, maxSeconds, maxShortEdge, maxLongEdge }: Limits,
+): string | null {
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return (
+      `That clip is ${(file.size / 1024 / 1024).toFixed(1)} MB and the limit is ` +
+      `${MAX_UPLOAD_BYTES / 1024 / 1024} MB. Trim it, or export it at a lower bitrate.`
+    );
+  }
+
+  if (!width || !height) {
+    return "That file has no video track to work from.";
+  }
+
+  const long = Math.max(width, height);
+  const short = Math.min(width, height);
+  if (long > maxLongEdge || short > maxShortEdge) {
+    return maxShortEdge === MAX_SHORT_EDGE && maxLongEdge === MAX_LONG_EDGE
+      ? `That clip is ${width}x${height}. The new video is generated at its size, ` +
+          `and this model tops out around ${MAX_SHORT_EDGE}x${MAX_LONG_EDGE} — scale it down first.`
+      : `That clip is ${width}x${height}, and this takes up to ` +
+          `${maxShortEdge}x${maxLongEdge} — scale it down first.`;
+  }
+
+  if (Number.isFinite(seconds) && seconds > maxSeconds) {
+    return (
+      `That clip runs ${seconds.toFixed(1)}s and the limit is ${maxSeconds}s. ` +
+      "A long source is a long wait however it is used."
+    );
+  }
+
+  if (Number.isFinite(seconds) && minSeconds > 0 && seconds < minSeconds) {
+    return (
+      `That clip runs ${seconds.toFixed(1)}s, and this needs at least ` +
+      `${minSeconds}s to work from.`
+    );
+  }
+
+  return null;
+}
+
+/**
+ * Picks the clip a workflow is built from — remixed or continued — holding the
+ * filename ComfyUI returns as the param value.
+ *
+ * Uploads on selection rather than at submit time, for the same reason as the
+ * image control: a file that will not work should fail immediately, not after
+ * the user has committed to a multi-minute generation.
+ */
+export function VideoUpload({
+  id,
+  label,
+  value,
+  onChange,
+  onMeasure,
+  minSeconds = 0,
+  maxSeconds = MAX_SECONDS,
+  maxShortEdge = MAX_SHORT_EDGE,
+  maxLongEdge = MAX_LONG_EDGE,
+  budgetSeconds,
+  longClipWarning,
+  warnOverSeconds,
+  compact = false,
+  disabled,
+  describedBy,
+}: {
+  id: string;
+  /** The param's own label, echoed in the recorder modal's header. */
+  label?: string;
+  value: string;
+  onChange: (value: string) => void;
+  /**
+   * The loaded clip's running time in seconds, or 0 when nothing is loaded.
+   * Reported from the preview below rather than from `probe`, so it covers a
+   * clip that arrived by Remix or Extend as well as one that was uploaded.
+   */
+  onMeasure?: (seconds: number) => void;
+  /** See `VideoParam`. Both default to what any clip has to stay inside. */
+  minSeconds?: number;
+  maxSeconds?: number;
+  /** See `VideoParam`. Default to the generating model's own canvas. */
+  maxShortEdge?: number;
+  maxLongEdge?: number;
+  /** See `VideoParam`. Without one, all of an accepted clip is used. */
+  budgetSeconds?: number;
+  /** See `VideoParam`: shown under a clip longer than `warnOverSeconds`. */
+  longClipWarning?: string;
+  warnOverSeconds?: number;
+  /** See `VideoParam`. Collapsed to a row until asked for, or until filled. */
+  compact?: boolean;
+  disabled?: boolean;
+  describedBy?: string;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  /**
+   * Read off the loaded clip rather than remembered from the upload, so it also
+   * describes a clip that arrived by Remix or Extend — and so the numbers shown
+   * are the ones the workflow will actually generate at.
+   */
+  const [spec, setSpec] = useState<Probe | null>(null);
+  const [captureOpen, setCaptureOpen] = useState(false);
+  /**
+   * Opened by asking for it, and never closed again by this control.
+   *
+   * Clearing a clip leaves the picker open rather than folding it back to a
+   * row, because clearing one is usually the first half of choosing another.
+   * A reload starts it collapsed again, there being nothing in it.
+   */
+  const [expanded, setExpanded] = useState(false);
+  /**
+   * Resolved in an effect rather than at render, as the photo control does it:
+   * it reads `navigator` and `MediaRecorder`, neither of which exists on the
+   * server, and a button that appeared only after hydration would be a
+   * mismatch.
+   */
+  const [canRecord, setCanRecord] = useState(false);
+  useEffect(() => setCanRecord(videoCaptureAvailable()), []);
+
+  /**
+   * The one place `spec` is set, so the measurement reported upward can never
+   * drift from the one displayed. A duration that is not a finite number —
+   * which a stream or a still-loading file will give — reports as 0, the same
+   * as no clip at all.
+   */
+  const applySpec = (next: Probe | null) => {
+    setSpec(next);
+    onMeasure?.(
+      next && Number.isFinite(next.seconds) ? Math.max(0, next.seconds) : 0,
+    );
+  };
+
+  const upload = async (file: File) => {
+    setError(null);
+    setUploading(true);
+    try {
+      const rejection = rejectionFor(file, await probe(file), {
+        minSeconds,
+        maxSeconds,
+        maxShortEdge,
+        maxLongEdge,
+      });
+      if (rejection) {
+        setError(rejection);
+        return;
+      }
+
+      // Small clips post straight to /api/upload; larger ones go by way of
+      // Blob storage. Same answer either way. See uploadToComfy.
+      const result = await uploadToComfy(file, file.name);
+      onChange(result.ref);
+      // Cleared rather than carried over from `probe`: the preview re-measures
+      // the file ComfyUI actually stored, which is the one that will be used.
+      applySpec(null);
+    } catch (cause) {
+      setError(
+        cause instanceof ApiError
+          ? cause.message
+          : cause instanceof Error
+            ? cause.message
+            : "Could not upload that video.",
+      );
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const pick = (files: FileList | null) => {
+    const file = files?.[0];
+    if (file) void upload(file);
+  };
+
+  // Played back out of ComfyUI's input directory, so the preview is the file
+  // the workflow will actually load rather than a local object URL — which
+  // also means a reference that has gone stale shows up here as an error.
+  const previewUrl = value
+    ? withToken(
+        `/api/media?${new URLSearchParams({
+          filename: value.split("/").pop() ?? value,
+          subfolder: value.includes("/")
+            ? value.slice(0, value.lastIndexOf("/"))
+            : "",
+          type: "input",
+        })}`,
+      )
+    : null;
+
+  // `relative` for the same reason as the audio picker: it contains the
+  // `sr-only` file input, which is absolutely positioned.
+  return (
+    <div className="relative flex min-w-0 flex-col gap-2">
+      <input
+        ref={inputRef}
+        id={id}
+        type="file"
+        accept="video/*"
+        className="sr-only"
+        disabled={disabled || uploading}
+        aria-describedby={describedBy}
+        onChange={(event) => pick(event.target.files)}
+      />
+
+      {/*
+        Collapsed: a row that says what could go here, and takes a drop anyway.
+        Anything already loaded, or a picker someone has opened, falls through
+        to the full control below.
+      */}
+      {compact && !previewUrl && !expanded ? (
+        <AddFileRow
+          label={uploading ? "Uploading…" : "Add a clip"}
+          disabled={disabled || uploading}
+          onOpen={() => setExpanded(true)}
+          onFiles={pick}
+        />
+      ) : (
+        <div
+          onDragOver={(event) => {
+            event.preventDefault();
+            if (!disabled && !uploading) setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDragging(false);
+            if (!disabled && !uploading) pick(event.dataTransfer.files);
+          }}
+          className={`relative overflow-hidden rounded-lg border transition-colors
+          ${previewUrl ? "border-solid" : "border-dashed"}
+          ${
+            dragging
+              ? "border-accent bg-accent-subtle/30"
+              : previewUrl
+                ? "border-border-default bg-bg-subtle"
+                : "border-border-strong bg-bg-subtle"
+          } ${disabled ? "opacity-50" : ""}`}
+        >
+          {previewUrl ? (
+            <div className="relative">
+              {/*
+              Our own small controls, and Open large for a proper look: this is
+              here so you can check which clip is loaded. Taller than before
+              (max-h-96) so a portrait clip is more than a strip.
+
+              A remembered reference can outlive the file when ComfyUI's input
+              directory is cleared, so a load failure clears the value rather
+              than leaving a generation to fail on it later.
+            */}
+              <ClipPlayer
+                key={previewUrl}
+                item={{ url: previewUrl, title: value || "Source clip" }}
+                // Same `Infinity` problem as `probe`, and it matters more here:
+                // this is what measures a clip restored from a previous session,
+                // and that measurement is what decides how many frames of it the
+                // model is given. Seeking past the end makes the element go and
+                // find the real duration.
+                onLoadedMetadata={(event) => {
+                  const el = event.currentTarget;
+                  const report = () =>
+                    applySpec({
+                      width: el.videoWidth,
+                      height: el.videoHeight,
+                      seconds: el.duration,
+                    });
+                  if (Number.isFinite(el.duration)) {
+                    report();
+                    return;
+                  }
+                  el.ontimeupdate = () => {
+                    el.ontimeupdate = null;
+                    report();
+                    el.currentTime = 0;
+                  };
+                  el.currentTime = 1e101;
+                }}
+                onError={() => {
+                  onChange("");
+                  applySpec(null);
+                  setError(
+                    "That video is no longer on the ComfyUI server. Choose it again.",
+                  );
+                }}
+                videoClassName="mx-auto max-h-96 w-full object-contain"
+              />
+              <div className="flex items-center gap-2 border-t border-border-default px-3 py-2">
+                {/* min-w-0 is what actually lets `truncate` work: a flex item
+                  defaults to min-width:auto and would otherwise refuse to
+                  shrink below the filename, pushing the buttons out. */}
+                <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-fg-muted">
+                  {value}
+                </span>
+                {spec ? (
+                  <span className="shrink-0 font-mono text-[11px] tabular-nums text-fg-subtle">
+                    {spec.width}×{spec.height}
+                    {Number.isFinite(spec.seconds)
+                      ? ` · ${spec.seconds.toFixed(1)}s`
+                      : ""}
+                  </span>
+                ) : null}
+                <div className="ml-auto flex shrink-0 gap-2">
+                  {canRecord ? (
+                    <Button
+                      variant="quiet"
+                      size="xs"
+                      disabled={disabled || uploading}
+                      icon={<CameraIcon className="size-3" />}
+                      onClick={() => setCaptureOpen(true)}
+                    >
+                      Record
+                    </Button>
+                  ) : null}
+                  <Button
+                    variant="quiet"
+                    size="xs"
+                    disabled={disabled || uploading}
+                    onClick={() => inputRef.current?.click()}
+                  >
+                    Replace
+                  </Button>
+                  <Button
+                    variant="quiet-danger"
+                    size="xs"
+                    disabled={disabled || uploading}
+                    onClick={() => {
+                      onChange("");
+                      setError(null);
+                      applySpec(null);
+                    }}
+                  >
+                    Remove
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                disabled={disabled || uploading}
+                onClick={() => inputRef.current?.click()}
+                className="flex w-full flex-col items-center justify-center gap-2 px-4 py-8
+              text-center transition-colors hover:bg-surface-hover disabled:pointer-events-none"
+              >
+                {uploading ? (
+                  <>
+                    <Spinner className="size-5 text-fg-muted" />
+                    <span className="text-[13px] text-fg-muted">
+                      Uploading…
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Film className="size-7 text-fg-subtle stroke-[1.5]" aria-hidden="true" />
+                    <span className="text-[13px] font-medium text-fg">
+                      Drop a video or click to choose
+                    </span>
+                    <span className="text-[12px] text-fg-subtle">
+                      Up to {maxShortEdge}×{maxLongEdge}, {maxSeconds}s and{" "}
+                      {MAX_UPLOAD_BYTES / 1024 / 1024} MB
+                      {budgetSeconds && budgetSeconds < maxSeconds
+                        ? ` — the first ${budgetSeconds}s of it is used`
+                        : " — or send a finished generation here with its buttons"}
+                    </span>
+                  </>
+                )}
+              </button>
+
+              {canRecord ? (
+                <div
+                  className="flex justify-center border-t border-border-default
+                  px-3 py-2"
+                >
+                  <Button
+                    variant="quiet"
+                    size="xs"
+                    icon={<CameraIcon />}
+                    disabled={disabled || uploading}
+                    onClick={() => setCaptureOpen(true)}
+                  >
+                    Record a clip
+                  </Button>
+                </div>
+              ) : null}
+            </>
+          )}
+        </div>
+      )}
+
+      <VideoCapture
+        open={captureOpen}
+        onClose={() => setCaptureOpen(false)}
+        subtitle={label}
+        maxSeconds={Math.min(maxSeconds, budgetSeconds ?? maxSeconds)}
+        maxBytes={RECORDING_MAX_BYTES}
+        // Straight into the same handler a file picked off disk goes through,
+        // so the measurements, the size guard, the upload and the preview are
+        // all one path — a recording is refused for running long or coming out
+        // too big exactly as an uploaded clip would be.
+        onCapture={(file) => void upload(file)}
+      />
+
+      {error ? (
+        <p className="text-[12px] leading-snug text-danger">{error}</p>
+      ) : null}
+      {!error &&
+      longClipWarning &&
+      warnOverSeconds !== undefined &&
+      spec &&
+      Number.isFinite(spec.seconds) &&
+      spec.seconds > warnOverSeconds ? (
+        <p className="text-[12px] leading-snug text-warning">
+          This clip runs {Math.floor(Math.round(spec.seconds) / 60)}:
+          {String(Math.round(spec.seconds) % 60).padStart(2, "0")}.{" "}
+          {longClipWarning}
+        </p>
+      ) : null}
+    </div>
+  );
+}

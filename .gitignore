@@ -1,0 +1,18 @@
+node_modules
+.next
+out
+build
+.DS_Store
+*.pem
+
+.env
+.env*.local
+
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+.env*
+
+# Browser-automation scratch: console logs and page snapshots from
+# Playwright MCP runs. Debugging output, not part of the app.
+.playwright-mcp/
