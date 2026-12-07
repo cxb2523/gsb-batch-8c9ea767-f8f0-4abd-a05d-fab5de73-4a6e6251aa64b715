@@ -1,0 +1,50 @@
+{
+  "name": "bitmappery",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "server": "vite preview",
+    "lint": "eslint --ext .js,.vue --ignore-path .gitignore --fix src",
+    "test": "vitest --environment jsdom --no-watch",
+    "typecheck": "npx -p typescript tsc -p tsconfig.check.json --noEmit --resolveJsonModule",
+    "wasm": "emcc -O3 src/wasm/filters.cpp -s ENVIRONMENT=worker -s ALLOW_MEMORY_GROWTH=1 -s MODULARIZE=1 -s EXPORTED_FUNCTIONS=\"['_malloc', '_free', '_filter']\" -o src/wasm/bin/filters.js"
+  },
+  "dependencies": {
+    "@popperjs/core": "^2.11.8",
+    "@simonwep/pickr": "^1.8.0",
+    "buffer": "^6.0.3",
+    "contactjs": "^2.1.7",
+    "dropbox": "^10.26.0",
+    "floating-vue": "^5.2.2",
+    "gifshot": "^0.4.5",
+    "psd.js": "^3.4.1-bata.3",
+    "tiny-script-loader": "^2.2.1",
+    "vue": "^3.5.46",
+    "vue-select": "^4.0.0-beta.6",
+    "vuedraggable": "^4.1.0",
+    "vuex": "^4.1.0"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-s3": "^3.315.0",
+    "@vitejs/plugin-vue": "^6.0.8",
+    "bowser": "^2.11.0",
+    "eslint": "^9.39.2",
+    "eslint-plugin-vue": "^10.7.0",
+    "jsdom": "^26.1.0",
+    "lodash.clonedeep": "^4.5.0",
+    "lodash.isequal": "^4.5.0",
+    "lz-string": "^1.4.4",
+    "martinez-polygon-clipping": "^0.8.1",
+    "pdfjs-dist": "^4.4.168",
+    "sass": "^1.51.0",
+    "typescript": "~4.7.4",
+    "undo-manager": "^1.0.5",
+    "vite": "^8.4.0",
+    "vitest": "^4.1.12",
+    "vue-i18n": "^11.4.14",
+    "zcanvas": "^5.1.8"
+  }
+}
