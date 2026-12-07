@@ -4,12 +4,33 @@ import re
 from pathlib import Path
 
 from ..core.config import settings
-from ..core.exceptions import AgnesAPIException
+from ..core.exceptions import AgnesAPIException, LocalImageNotFoundException
 from .base import AgnesBaseService
 
 logger = logging.getLogger("baimo")
 
 UPLOAD_DIR = Path(__file__).resolve().parent.parent.parent / "data" / "uploads"
+
+# 仅 localhost / 127.0.0.1 / 0.0.0.0（可带端口）的 http(s) 地址视为本机地址
+_LOCAL_URL_RE = re.compile(
+    r"^https?://(?:localhost|127\.0\.0\.1|0\.0\.0\.0)(?::\d+)?(/[^\s]*)$",
+    re.IGNORECASE,
+)
+
+
+def _sniff_image_mime(file_path: Path) -> str:
+    """按文件真实内容（魔数）识别 MIME，与落盘后的实际格式保持一致。"""
+    with open(file_path, "rb") as f:
+        header = f.read(16)
+    if header.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if header.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if header[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    if header[:4] == b"RIFF" and header[8:12] == b"WEBP":
+        return "image/webp"
+    raise AgnesAPIException(f"无法识别的图片格式: {file_path.name}")
 
 
 class AgnesImageService(AgnesBaseService):
@@ -47,28 +68,33 @@ class AgnesImageService(AgnesBaseService):
             raise AgnesAPIException(str(e))
 
     def _resolve_image_url(self, image_url: str) -> str:
-        m = re.match(r"https?://(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?(/.+)", image_url)
+        """把图片地址解析为可交给模型的形式。
+
+        - 本机地址（localhost/127.0.0.1/0.0.0.0，可带端口）：定位到上传目录中的
+          文件并内联为 data URL，MIME 按文件真实格式识别；文件不存在时抛出
+          LocalImageNotFoundException，绝不静默透传坏地址。
+        - 其他 http/https 外部地址：原样透传。
+        """
+        m = _LOCAL_URL_RE.match(image_url)
         if not m:
             return image_url
-        file_path = UPLOAD_DIR / m.group(3).replace('/api/image/local/', '').lstrip("/")
-        if not file_path.exists():
-            logger.error(f"Image file not found: {file_path}")
-            return image_url
-        
-        file_size = file_path.stat().st_size
-        logger.info(f"Resolving image: {file_path}, size: {file_size} bytes")
-        
-        suffix = file_path.suffix.lower()
-        mime_map = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif"}
-        mime = mime_map.get(suffix, "image/png")
-        
+
+        # 只取 URL 路径的文件名部分，在上传目录中查找（防止目录穿越）
+        filename = Path(m.group(1)).name
+        file_path = UPLOAD_DIR / filename
+        if not file_path.is_file():
+            logger.error(f"Image file not found: {file_path} (url: {image_url})")
+            raise LocalImageNotFoundException(image_url, str(file_path))
+
+        mime = _sniff_image_mime(file_path)
         raw_bytes = file_path.read_bytes()
         b64 = base64.b64encode(raw_bytes).decode()
-        padding_needed = (4 - len(b64) % 4) % 4
-        b64 += "=" * padding_needed
-        
-        logger.info(f"Base64 length: {len(b64)}, padding added: {padding_needed}")
-        
+
+        logger.info(
+            f"Inlined local image: {file_path}, size: {len(raw_bytes)} bytes, "
+            f"mime: {mime}, base64 length: {len(b64)}"
+        )
+
         return f"data:{mime};base64,{b64}"
 
     async def generate(self, prompt: str, size: str = "1024x768", model: str = MODEL_2_1_FLASH, negative_prompt: str | None = None) -> str:
