@@ -533,7 +533,17 @@ export async function setGatewayKey(apiKey: string): Promise<void> {
  */
 export async function viewFile(
   ref: ComfyFileRef,
-  options: { headers?: Record<string, string>; signal?: AbortSignal } = {},
+  options: {
+    headers?: Record<string, string>;
+    signal?: AbortSignal;
+    /**
+     * HEAD asks whether the file is there, and its size, without reading it.
+     * The image edit's source check is the caller: it is settled before a run
+     * is queued, so a file ComfyUI has since lost is a prompt to choose another
+     * version rather than a generation that fails at LoadImage.
+     */
+    method?: "GET" | "HEAD";
+  } = {},
 ): Promise<Response> {
   const query = new URLSearchParams({
     filename: ref.filename,
@@ -544,6 +554,7 @@ export async function viewFile(
     timeoutMs: 120_000,
     headers: options.headers,
     signal: options.signal,
+    method: options.method,
   });
 }
 

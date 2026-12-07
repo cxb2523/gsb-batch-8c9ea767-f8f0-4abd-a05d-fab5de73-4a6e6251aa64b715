@@ -1584,6 +1584,16 @@ strip of versions under it is undo and redo, **Hold to compare** shows the
 original, and **Another take** re-rolls the last change — about 9 seconds,
 because the encoded picture and instruction are reused.
 
+Before anything is queued, the bar checks that the picture it is about to edit
+is still on the ComfyUI server. A reference is only a name in ComfyUI's input
+directory, and that directory is cleared when the box is rebuilt — so a slot
+can be pointing at a file that is no longer there. Checking with a HEAD first
+turns what would have been a run that fails at LoadImage (half a minute later,
+past a queue wait) into an answer in the bar: the picture is gone, nothing was
+sent, and the bar offers the slot's other versions to edit instead. Try again
+re-runs the same instruction against whichever picture the slot now holds, so
+choosing another version is all the recovery there is.
+
 It is MiniMax H3 Image's edit mode on core nodes, laid out as Comfy-Org's
 template, and it is not in the workflow picker. It replaced FLUX.1 Kontext dev
 on 2026-11-23 after six edits on both engines (an outfit change, adding an
@@ -1606,4 +1616,15 @@ Edit no longer needs a 29 GB model of its own.
 An edit is queued at the front, so it waits only for the video already
 rendering. The result is copied into ComfyUI's input folder and goes into the
 next run like any other upload.
+
+The strip keeps the real order edits were made in — the upload, then each edit —
+so going back to an earlier version and editing it again appends the new result
+rather than putting it back where the earlier one was. A result whose reference
+is already in the strip moves to the end rather than being dropped as a
+duplicate. The uploaded picture is remembered by reference, so **Hold to compare**
+still shows it, and the strip's "orig" tag still marks it, even once an edit has
+moved the chain's first picture along. A version whose file the server no longer
+has is marked **gone** in the strip and cannot be chosen; if it was the one on
+show, the slot falls back to the latest version still there rather than emptying
+and losing the whole chain.
 

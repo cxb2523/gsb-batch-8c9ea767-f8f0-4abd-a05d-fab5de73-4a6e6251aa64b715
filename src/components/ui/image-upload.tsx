@@ -11,7 +11,16 @@ import {
 } from "@/components/ui/camera-capture";
 import { ImageCreateBar } from "@/components/ui/image-create";
 import { ImageEditBar } from "@/components/ui/image-edit";
-import { api, ApiError, withToken } from "@/lib/client";
+import { api, ApiError } from "@/lib/client";
+import {
+  chainEdited,
+  chainForValue,
+  chainLost,
+  EMPTY_CHAIN,
+  fallbackValue,
+  inputMediaUrl,
+  type VersionChain,
+} from "@/lib/image-refs";
 
 interface UploadResponse {
   ref: string;
@@ -100,17 +109,6 @@ function WandIcon() {
   );
 }
 
-/** A reference in ComfyUI's input directory, as a URL an <img> can load. */
-function inputMediaUrl(ref: string): string {
-  return withToken(
-    `/api/media?${new URLSearchParams({
-      filename: ref.split("/").pop() ?? ref,
-      subfolder: ref.includes("/") ? ref.slice(0, ref.lastIndexOf("/")) : "",
-      type: "input",
-    })}`,
-  );
-}
-
 /**
  * Uploads to ComfyUI's input directory as soon as a file is chosen, then holds
  * the returned reference as the param value. Uploading on selection rather
@@ -163,8 +161,16 @@ export function ImageUpload({
    * uploaded, then each edit in the order it was made. Clicking one puts it
    * back, which is the whole of undo and redo. Anything that changes the slot
    * from outside — a new upload, Remove, a remembered value — starts it over.
+   *
+   * One value rather than a list, an original and a set of gone marks that
+   * have to agree: the order is the real one edits were made in (see
+   * `pushVersion`), `origin` is the uploaded picture by reference so Compare
+   * and the "orig" tag survive a repeat moving along the strip, and `lost`
+   * records what the server no longer has.
    */
-  const [versions, setVersions] = useState<string[]>(value ? [value] : []);
+  const [chain, setChain] = useState<VersionChain>(() =>
+    value ? { versions: [value], origin: value, lost: {} } : EMPTY_CHAIN,
+  );
   const [editOpen, setEditOpen] = useState(false);
   /** The description box that makes a picture for this slot. See image-create.tsx. */
   const [createOpen, setCreateOpen] = useState(false);
@@ -175,21 +181,48 @@ export function ImageUpload({
   const [comparing, setComparing] = useState(false);
 
   useEffect(() => {
-    setVersions((current) =>
-      !value ? [] : current.includes(value) ? current : [value],
-    );
+    setChain((current) => chainForValue(current, value));
     if (!value) setEditOpen(false);
   }, [value]);
 
-  // Appended whichever version it was made from: the strip is everything made,
-  // in order, and going back to an earlier one never throws a later one away.
+  // The result goes last whichever version it was made from — it is the latest
+  // thing made — and a reference already in the strip moves there rather than
+  // being dropped as a duplicate.
   const edited = useCallback(
     (ref: string) => {
-      setVersions((current) => [...current.filter((v) => v !== ref), ref]);
+      setChain((current) => chainEdited(current, ref));
       onChange(ref);
     },
     [onChange],
   );
+
+  /**
+   * A version the server no longer has. It stays in the strip, marked and
+   * unclickable, so the chain still reads as what was made. Silent: a stale
+   * thumbnail is a quiet fact, not something to interrupt the slot with.
+   */
+  const markLost = useCallback(
+    (ref: string) => {
+      setChain((current) => chainLost(current, ref));
+    },
+    [],
+  );
+
+  /**
+   * The picture on show could not be loaded: the file is gone from ComfyUI's
+   * input directory. Mark it, move off it to the latest version still there
+   * rather than empty the slot and take the strip with it, and say why.
+   */
+  const lostCurrent = useCallback(() => {
+    if (!value) return;
+    const next = chainLost(chain, value);
+    setChain(next);
+    const fallback = fallbackValue(next);
+    if (fallback !== value) onChange(fallback);
+    setError(
+      "That picture is no longer on the ComfyUI server. Choose another version or upload it again.",
+    );
+  }, [chain, onChange, value]);
 
   const upload = async (file: File) => {
     setUploading(true);
@@ -209,6 +242,9 @@ export function ImageUpload({
       });
 
       onChange(result.ref);
+      // A fresh upload is the start of a new chain, not one more picture in
+      // the old one: the versions under it belong to the picture it replaced.
+      setChain({ versions: [result.ref], origin: result.ref, lost: {} });
       if (prepared.note) setNote(prepared.note);
     } catch (cause) {
       setError(
@@ -229,8 +265,12 @@ export function ImageUpload({
   };
 
   // ComfyUI can serve the file straight back from its input directory, so the
-  // preview is the actual uploaded image rather than a local object URL.
-  const original = versions[0];
+  // preview is the actual uploaded image rather than a local object URL. The
+  // original is tracked separately from the strip's order so that Compare and
+  // the "orig" tag keep meaning the uploaded picture even after an edit that
+  // reused an earlier reference moved it along the strip.
+  const original = chain.origin;
+  const versions = chain.versions;
   const showingOriginal = comparing && !!original && original !== value;
   const previewUrl = value
     ? inputMediaUrl(showingOriginal ? original : value)
@@ -314,11 +354,10 @@ export function ImageUpload({
                   setComparing(false);
                   return;
                 }
-                onChange("");
+                // The shown version's file is gone: mark it and fall back to
+                // the latest one still there, rather than empty the slot.
                 setDimensions(null);
-                setError(
-                  "That image is no longer on the ComfyUI server. Upload it again.",
-                );
+                lostCurrent();
               }}
               className={`mx-auto block h-auto max-h-64 w-auto max-w-full object-contain
                 transition-opacity ${editBusy ? "opacity-60" : ""}`}
@@ -361,7 +400,13 @@ export function ImageUpload({
               <ImageEditBar
                 id={`${id}-edit`}
                 source={value}
+                versions={versions.map((ref) => ({
+                  ref,
+                  original: ref === original,
+                  lost: Boolean(chain.lost[ref]),
+                }))}
                 onEdited={edited}
+                onPickVersion={onChange}
                 onBusyChange={setEditBusy}
                 onClose={() => setEditOpen(false)}
               />
@@ -373,35 +418,63 @@ export function ImageUpload({
                 role="group"
                 aria-label="Versions of this picture"
               >
-                {versions.map((ref, index) => (
-                  <button
-                    key={ref}
-                    type="button"
-                    disabled={editBusy}
-                    aria-pressed={ref === value}
-                    aria-label={index === 0 ? "Original" : `Edit ${index}`}
-                    title={index === 0 ? "Original" : `Edit ${index}`}
-                    onClick={() => onChange(ref)}
-                    className={`relative size-12 shrink-0 overflow-hidden rounded border
-                      transition-colors disabled:opacity-50 ${
-                        ref === value
-                          ? "border-accent ring-2 ring-accent/30"
-                          : "border-border-default hover:border-border-strong"
-                      }`}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={inputMediaUrl(ref)}
-                      alt=""
-                      className="size-full object-cover"
-                    />
-                    {index === 0 ? (
-                      <span className="absolute inset-x-0 bottom-0 bg-black/55 text-center text-[9px] leading-3 text-white">
-                        orig
-                      </span>
-                    ) : null}
-                  </button>
-                ))}
+                {versions.map((ref, index) => {
+                  const isOriginal = ref === original;
+                  const isLost = Boolean(chain.lost[ref]);
+                  // Numbered by its place among the edits, not its raw index:
+                  // the original is not always first (a repeat of an earlier
+                  // reference moves it along), and "Edit 0" would read wrong.
+                  const before = versions
+                    .slice(0, index)
+                    .filter((other) => other !== original).length;
+                  const label = isOriginal ? "Original" : `Edit ${before + 1}`;
+                  return (
+                    <button
+                      key={ref}
+                      type="button"
+                      disabled={editBusy || isLost}
+                      aria-pressed={ref === value}
+                      aria-label={isLost ? `${label}, no longer on the server` : label}
+                      title={
+                        isLost
+                          ? `${label} — no longer on the ComfyUI server`
+                          : label
+                      }
+                      onClick={() => onChange(ref)}
+                      className={`relative size-12 shrink-0 overflow-hidden rounded border
+                        transition-colors disabled:opacity-50 ${
+                          ref === value && !isLost
+                            ? "border-accent ring-2 ring-accent/30"
+                            : isLost
+                              ? "border-danger/40"
+                              : "border-border-default hover:border-border-strong"
+                        }`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={inputMediaUrl(ref)}
+                        alt=""
+                        className="size-full object-cover"
+                        onError={() => {
+                          // Failing here is the cheap way to learn a version
+                          // is gone: it costs a thumbnail, not a generation.
+                          // Only that one is marked; clicking it is refused.
+                          markLost(ref);
+                        }}
+                      />
+                      {isOriginal ? (
+                        <span className="absolute inset-x-0 bottom-0 bg-black/55 text-center text-[9px] leading-3 text-white">
+                          orig
+                        </span>
+                      ) : null}
+                      {isLost ? (
+                        <span className="absolute inset-0 grid place-items-center bg-black/60 text-[10px] text-white">
+                          gone
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
               </div>
             ) : null}
             <div className="flex items-center gap-2 border-t border-border-default px-3 py-2">

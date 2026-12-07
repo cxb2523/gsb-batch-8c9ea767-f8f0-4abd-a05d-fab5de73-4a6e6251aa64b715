@@ -85,3 +85,49 @@ export async function GET(request: Request) {
     return errorResponse(error);
   }
 }
+
+/**
+ * Whether a file is still on the ComfyUI server, without moving it down the
+ * tunnel.
+ *
+ * The image edit's source check asks this before queueing anything: a
+ * reference is only a name in ComfyUI's input directory, which a rebuilt box
+ * or a reinstall empties, and queueing against a name that is gone fails at
+ * LoadImage half a minute later for nothing. A HEAD is answered from the
+ * file's metadata upstream and returns no body here — the same file the GET
+ * above streams, asked about rather than read.
+ *
+ * A 404 is ComfyUI's own "no such file" and is passed through as such; any
+ * other failure (the box unreachable, a token problem) surfaces as its own
+ * status, which the caller tells apart from a definite missing file.
+ */
+export async function HEAD(request: Request) {
+  const denied = unauthorized(request);
+  if (denied) return denied;
+
+  try {
+    const search = new URL(request.url).searchParams;
+    const filename = search.get("filename");
+    const subfolder = search.get("subfolder") ?? "";
+    const type = search.get("type") ?? "output";
+
+    if (!filename) throw new ParamError("filename is required.", "filename");
+    assertSafePath(filename, "filename");
+    assertSafePath(subfolder, "subfolder");
+    if (!ALLOWED_TYPES.has(type)) throw new ParamError("Invalid type.", "type");
+
+    const upstream = await viewFile(
+      { filename, subfolder, type },
+      { method: "HEAD", signal: request.signal },
+    );
+
+    const headers = new Headers();
+    for (const header of ["content-length", "content-type", "etag"]) {
+      const value = upstream.headers.get(header);
+      if (value) headers.set(header, value);
+    }
+    return new Response(null, { status: upstream.status, headers });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
