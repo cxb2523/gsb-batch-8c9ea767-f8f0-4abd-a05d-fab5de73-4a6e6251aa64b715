@@ -10,6 +10,7 @@ import moment from 'moment';
 import { DeleteConfirmDialog }  from '../../Common/ConfirmDialog/ConfirmDialog';
 import { deletePost, likePost } from '../../../actions/posts'
 import compressionStr from '../../../utils/compressionStr';
+import { getPostThumbnail } from '../../../utils/postImage';
 
 import nullImage from '../../../images/null.png';
 import useStyles from './styles';
@@ -54,7 +55,7 @@ const Post = ({ post, setEditingPostId, currentPage }) => {
     <div>
       <Card className={classes.card}>
         <ButtonBase component="span" className={classes.cardAction} onClick={openPostDetail}>
-          <CardMedia className={classes.media} title={post.title} image={post.selectedFile || nullImage} />
+          <CardMedia className={classes.media} title={post.title} image={getPostThumbnail(post) || nullImage} />
           <div className={classes.overlayLeft}>
             <Typography variant="h6">{post.creator}</Typography>
             <Typography variant="body2">{moment(post.createdTime).fromNow()}</Typography>

@@ -7,6 +7,7 @@ import { useParams, useHistory } from 'react-router-dom';
 import Comments from './Comments/Comments';
 import shuffle from '../../utils/shuffle';
 import compressionStr from '../../utils/compressionStr';
+import { getPostThumbnail, getPostOriginalImage } from '../../utils/postImage';
 import { getPosts, getPostById } from '../../actions/posts';
 import nullImage from '../../images/null.png';
 import useStyles from './styles';
@@ -66,7 +67,7 @@ const PostDetail = () => {
           }
         </div>
         <div className={classes.imageSection}>
-          <img className={classes.media} src={post.selectedFile || nullImage} alt={post.title} />
+          <img className={classes.media} src={getPostOriginalImage(post) || nullImage} alt={post.title} />
         </div>
       </div>
       { 
@@ -76,17 +77,19 @@ const PostDetail = () => {
             <Divider />
             <div className={classes.recommendedPosts}>
               {
-                shuffle(recommendedPosts).slice(0, 4).map(({ _id, title, name, message, likes, selectedFile }) => (
-                  selectedFile && (
+                shuffle(recommendedPosts).slice(0, 4).map((post) => {
+                  const { _id, title, name, message, likes } = post;
+                  const thumbnail = getPostThumbnail(post);
+                  return thumbnail && (
                     <div key={_id} className={classes.recommendedPost} onClick={() => openPostDetail(_id)} >
                       <Typography gutterBottom variant="h6" title={title}>{compressionStr(title, 40)}</Typography>
                       <Typography gutterBottom variant="subtitle2" title={name}>{name}</Typography>
                       <Typography gutterBottom variant="subtitle2" title={message}>{compressionStr(message, 60)}</Typography>
                       <Typography gutterBottom variant="subtitle1">{likes.length} people likes this post</Typography>
-                      <img className={classes.img} src={selectedFile} />
+                      <img className={classes.img} src={thumbnail} alt={title} />
                     </div>
                   )
-                ))
+                })
               }
             </div>
           </div>

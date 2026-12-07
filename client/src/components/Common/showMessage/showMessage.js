@@ -12,6 +12,16 @@ const errorMessage = Swal.mixin({
   width: '500',
 });
 
+const warningMessage = Swal.mixin({
+  icon: 'warning',
+  toast: true,
+  position: 'top',
+  showConfirmButton: false,
+  timer: 4000,
+  timerProgressBar: true,
+  width: '500',
+});
+
 const successMessage = Swal.mixin({
   icon: 'success',
   toast: true,
@@ -30,4 +40,8 @@ export const showError = (text) => {
 
 export const showSuccess = (text) => {
   successMessage.fire(text);
+}
+
+export const showWarning = (text) => {
+  warningMessage.fire(text);
 }

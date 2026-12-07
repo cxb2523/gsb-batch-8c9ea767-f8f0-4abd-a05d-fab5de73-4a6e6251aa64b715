@@ -19,6 +19,11 @@ export default makeStyles((theme) => ({
     width: '100%',
     margin: '10px 0',
   },
+  thumbnailHint: {
+    width: '100%',
+    textAlign: 'center',
+    marginBottom: 10,
+  },
   buttonSubmit: {
     marginBottom: 10,
   },

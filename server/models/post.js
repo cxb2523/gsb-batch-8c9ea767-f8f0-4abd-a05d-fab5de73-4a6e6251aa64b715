@@ -7,7 +7,10 @@ const postSchema = mongoose.Schema({
     creator: String,
     creatorId: String,
     tags: [String],
+    // Original image uploaded by the user (base64 data url).
     selectedFile: String,
+    // Browser generated, proportionally scaled JPEG (longest edge <= 480px).
+    thumbnailFile: String,
     likes: { 
         type: [String], 
         default: [] 

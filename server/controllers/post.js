@@ -7,6 +7,8 @@ import redis from 'redis';
 import dotenv from 'dotenv';
 
 import deleteCache from '../utils/deleteCache.js';
+import { getCreateInvalidationPatterns, getUpdateInvalidationPatterns, getDeleteInvalidationPatterns } from '../utils/postCacheKeys.js';
+import { resolveImageFields, withThumbnailFallback } from '../utils/postImageFields.js';
 import { processResponseData } from "../utils/processResponseData.js";
 
 dotenv.config();
@@ -75,7 +77,10 @@ export const getPosts = async (req, res) => {
 
         const total = await PostModel.countDocuments(queryCondition);
         const post = await PostModel.find(queryCondition).sort({ createdTime: 1 }).skip(startIndex % total).limit(limit);
-        const resData = processResponseData(200, post, NONE, null, { currentPage, maxPage: Math.ceil(total / limit) });
+        // Legacy posts only have `selectedFile`; expose the original as the
+        // thumbnail too so the list always receives a thumbnail field.
+        const postsWithThumbnails = post.map((item) => withThumbnailFallback(item.toObject ? item.toObject() : item));
+        const resData = processResponseData(200, postsWithThumbnails, NONE, null, { currentPage, maxPage: Math.ceil(total / limit) });
 
         console.log(new Date(), process.pid, `Set cache to redis, key: ${key}`);
         await redisClient.set(key, JSON.stringify(resData));
@@ -106,7 +111,8 @@ export const getPostById = async (req, res) => {
 
         const post = await PostModel.findById(id);
         const total = await PostModel.countDocuments();
-        const resData = processResponseData(200, post, NONE, null, { currentPage: 1, maxPage: Math.ceil(total / 8) });
+        const postWithThumbnail = post ? withThumbnailFallback(post.toObject ? post.toObject() : post) : post;
+        const resData = processResponseData(200, postWithThumbnail, NONE, null, { currentPage: 1, maxPage: Math.ceil(total / 8) });
 
         console.log(new Date(), process.pid, `Set cache to redis, key: ${id}`);
         await redisClient.set(id, JSON.stringify(resData));
@@ -124,7 +130,10 @@ export const getPostById = async (req, res) => {
 
 export const createPost = async (req, res) => {
     const post = req.body;
-    const newPostMessage = new PostModel({ ...post, creatorId: req.userId, creator: req.username })
+    // Keep backward compatibility: a client that does not send a thumbnail yet
+    // still stores the original twice, reads fall back to the original anyway.
+    const thumbnailFile = post.thumbnailFile || post.selectedFile;
+    const newPostMessage = new PostModel({ ...post, thumbnailFile, creatorId: req.userId, creator: req.username })
     try {
         console.log(new Date(), process.pid, 'Creating post...');
 
@@ -140,7 +149,7 @@ export const createPost = async (req, res) => {
 
         const total = await PostModel.countDocuments({});
         console.log(total, Math.ceil(total / 8), `*-${Math.ceil(total / 8)}`);
-        await deleteCache(redisClient, '-*');
+        await deleteCache(redisClient, getCreateInvalidationPatterns());
 
         res.status(201).json(resData);
     } catch (error) {
@@ -163,21 +172,33 @@ export const updatePost = async (req, res) => {
             return res.status(403).json(resData);
         }
 
-        const existPost = await PostModel.findById(id);
-        const { creator, creatorId, title, message, tags, selectedFile = existPost.selectedFile } = req.body;
-
         if (!mongoose.Types.ObjectId.isValid(id)) {
             const resData = processResponseData(404, [], POST_NOT_EXIST, `Can't find the post with id: ${id}, please refresh the page.`);
             console.log(new Date(), process.pid, `Update post failed. Can't find the post with id: ${id}`);
             return res.status(404).send(resData);
         }
 
-        const newPost = { creator, creatorId, title, message, tags, selectedFile, _id: id, lastestUpdateTime: new Date() };
+        const existPost = await PostModel.findById(id);
+
+        if (!existPost) {
+            const resData = processResponseData(404, [], POST_NOT_EXIST, `Can't find the post with id: ${id}, please refresh the page.`);
+            console.log(new Date(), process.pid, `Update post failed. Can't find the post with id: ${id}`);
+            return res.status(404).send(resData);
+        }
+
+        const { creator, creatorId, title, message, tags } = req.body;
+        // If the user did not pick a new image while editing, both the original
+        // and the thumbnail keep their previous values.
+        const { selectedFile, thumbnailFile } = resolveImageFields(existPost, req.body);
+
+        const newPost = { creator, creatorId, title, message, tags, selectedFile, thumbnailFile, _id: id, lastestUpdateTime: new Date() };
         const updatedPost = await PostModel.findByIdAndUpdate(id, newPost, { new: true });
         const resData = processResponseData(200, updatedPost);
         console.log(new Date(), process.pid, 'Update post successful. Updated post id:', updatedPost._id);
 
-        await deleteCache(redisClient, `*-${currentPage}`);
+        // List keys follow the existing pagination key shape
+        // (`-<title>-<message>-<tags>-<currentPage>`), the detail is cached by id.
+        await deleteCache(redisClient, getUpdateInvalidationPatterns(id));
         res.status(200).json(resData);
     } catch (error) {
         const resData = processResponseData(500, [], error.message, SERVER_UNKNOWN_ERROR);
@@ -252,7 +273,7 @@ export const deletePost = async (req, res) => {
         const resData = processResponseData(200, deletedPost);
         console.log(new Date(), process.pid, 'Delete post successful. Delete post id:', deletedPost._id);
 
-        await deleteCache(redisClient, [`-*`, id]);
+        await deleteCache(redisClient, getDeleteInvalidationPatterns(id));
         res.status(200).json(resData);
     } catch (error) {
         const resData = processResponseData(500, [], SERVER_UNKNOWN_ERROR, error.message);
