@@ -56,23 +56,54 @@ export const FramebufferTab: React.FC<FramebufferTabProps> = ({
   // Subscribe to store updates
   useEffect(() => {
     const unsubscribe = framebufferStore.subscribe(() => {
-      setResolution(framebufferStore.state.resolution);
-      setPixelCount(framebufferStore.state.pixelCount);
-      setActiveCoreCount(framebufferStore.state.activeCoreCount);
-      setThroughput(framebufferStore.state.throughput);
+      const store = framebufferStore.state;
+      setResolution(store.resolution);
+      setViewMode(store.viewMode);
+      setPixelCount(store.pixelCount);
+      setActiveCoreCount(store.activeCoreCount);
+      setThroughput(store.throughput);
+      // Coordinates are resolution-relative: recompute the readout against the
+      // new geometry so a stale (x, y) can never surface an outdated colour.
+      setHoverInfo((prev) => {
+        if (!prev) return prev;
+        const { width, height } = store.resolution;
+        if (prev.x < 0 || prev.x >= width || prev.y < 0 || prev.y >= height) {
+          return null;
+        }
+        const px = framebufferStore.getPixelAt(prev.x, prev.y);
+        if (!px) {
+          return prev.hex === '#0F141C' && prev.coreId === 0
+            ? prev
+            : { ...prev, hex: '#0F141C', coreId: 0 };
+        }
+        const hex = `#${px.r.toString(16).padStart(2, '0')}${px.g
+          .toString(16)
+          .padStart(2, '0')}${px.b.toString(16).padStart(2, '0')}`.toUpperCase();
+        return prev.hex === hex && prev.coreId === px.coreId
+          ? prev
+          : { ...prev, hex, coreId: px.coreId };
+      });
     });
     return unsubscribe;
   }, []);
 
-  // rAF rendering loop
+  // rAF rendering loop: draw only when the store reports dirty state, or when
+  // the backing canvas geometry has drifted from the active resolution.
   useEffect(() => {
     if (!isActive) return;
 
     let animId: number;
     const loop = () => {
       const canvas = canvasRef.current;
-      if (canvas && framebufferStore.state.isDirty) {
-        framebufferStore.renderToCanvas(canvas);
+      if (canvas) {
+        const { width, height } = framebufferStore.state.resolution;
+        if (
+          framebufferStore.state.isDirty ||
+          canvas.width !== width ||
+          canvas.height !== height
+        ) {
+          framebufferStore.renderToCanvas(canvas);
+        }
       }
       animId = requestAnimationFrame(loop);
     };
@@ -81,10 +112,13 @@ export const FramebufferTab: React.FC<FramebufferTabProps> = ({
     return () => cancelAnimationFrame(animId);
   }, [isActive]);
 
-  // Initial draw
+  // Immediate redraw whenever geometry or view mode changes, so the canvas
+  // never lingers at the old size or paints blank while awaiting a rAF tick.
   useEffect(() => {
-    if (isActive && canvasRef.current) {
-      framebufferStore.renderToCanvas(canvasRef.current);
+    if (!isActive) return;
+    const canvas = canvasRef.current;
+    if (canvas) {
+      framebufferStore.renderToCanvas(canvas);
     }
   }, [isActive, resolution, viewMode]);
 

@@ -46,6 +46,14 @@ export const CanvasWidget: React.FC<CanvasWidgetProps> = ({
     (mode: CanvasViewMode, res: ResolutionPreset) => {
       const canvas = canvasRef.current;
       if (!canvas) return;
+
+      // Keep the backing store aligned with the target geometry before the
+      // blit; resizing a canvas wipes it, so order matters.
+      if (canvas.width !== res.width || canvas.height !== res.height) {
+        canvas.width = res.width;
+        canvas.height = res.height;
+      }
+
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
@@ -135,6 +143,37 @@ export const CanvasWidget: React.FC<CanvasWidgetProps> = ({
     if (onClear) onClear();
   };
 
+  // Switch geometry while preserving pixels that still land inside the new
+  // frame. Entries are re-keyed against the new width and out-of-bounds pixels
+  // are dropped; counters follow the retained set.
+  const applyResolution = useCallback(
+    (next: ResolutionPreset) => {
+      const cache = pixelCacheRef.current;
+      const kept = new Map<number, PixelData>();
+      const cores = new Set<number>();
+
+      cache.forEach((p) => {
+        if (p.x >= 0 && p.x < next.width && p.y >= 0 && p.y < next.height) {
+          kept.set(p.y * next.width + p.x, p);
+          cores.add(p.coreId);
+        }
+      });
+
+      pixelCacheRef.current = kept;
+      activeCoresRef.current = cores;
+      setResolution(next);
+      setPixelCount(kept.size);
+      setActiveCoreCount(cores.size);
+    },
+    []
+  );
+
+  // React rewrites the canvas width/height attributes when the resolution
+  // state advances, which resets the bitmap; repaint once the commit lands.
+  useEffect(() => {
+    renderCanvas(viewMode, resolution);
+  }, [resolution, viewMode, renderCanvas]);
+
   // Handle Snapshot PNG Download
   const handleSnapshot = () => {
     const canvas = canvasRef.current;
@@ -171,10 +210,7 @@ export const CanvasWidget: React.FC<CanvasWidgetProps> = ({
                 (r) => `${r.width}x${r.height}` === e.target.value
               );
               if (matched) {
-                setResolution(matched);
-                pixelCacheRef.current.clear();
-                setPixelCount(0);
-                setTimeout(() => renderCanvas(viewMode, matched), 20);
+                applyResolution(matched);
               }
             }}
             className="bg-zinc-950 border border-white/10 text-zinc-300 text-xs rounded-lg px-2 py-1 font-mono focus:outline-none focus:border-accent-blue"

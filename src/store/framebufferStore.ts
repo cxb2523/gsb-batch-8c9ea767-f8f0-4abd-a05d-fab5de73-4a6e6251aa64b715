@@ -65,8 +65,51 @@ class FramebufferStore {
 
   public setResolution(res: ResolutionPreset, manual = true): void {
     this.userSelectedResolution = manual;
+    this.applyResolution(res);
+  }
+
+  /**
+   * Applies a new framebuffer geometry, preserving every pixel that still falls
+   * inside the new coordinate space. Pixels are re-keyed against the new width
+   * (row-major index) so lookups such as getPixelAt() stay valid, while
+   * out-of-bounds pixels are dropped. Counters mirror the retained pixels.
+   */
+  private applyResolution(res: ResolutionPreset): void {
+    const changed =
+      this.state.resolution.width !== res.width ||
+      this.state.resolution.height !== res.height;
+
     this.state.resolution = res;
-    this.clear();
+    this.rekeyPixels(res.width, res.height);
+
+    if (changed) {
+      this.state.isDirty = true;
+    }
+    this.notify();
+  }
+
+  private rekeyPixels(width: number, height: number): void {
+    const current = this.state.pixelsMap;
+    if (current.size === 0) {
+      this.state.activeCores = new Set<number>();
+      this.state.pixelCount = 0;
+      this.state.activeCoreCount = 0;
+      return;
+    }
+
+    const kept = new Map<number, PixelData>();
+    const cores = new Set<number>();
+    current.forEach((p) => {
+      if (p.x >= 0 && p.x < width && p.y >= 0 && p.y < height) {
+        kept.set(p.y * width + p.x, p);
+        cores.add(p.coreId);
+      }
+    });
+
+    this.state.pixelsMap = kept;
+    this.state.activeCores = cores;
+    this.state.pixelCount = kept.size;
+    this.state.activeCoreCount = cores.size;
   }
 
   public applyStudioResolutionPreset(res: ResolutionPreset): boolean {
@@ -77,23 +120,7 @@ class FramebufferStore {
     ) {
       return false;
     }
-    this.state.resolution = res;
-    if (this.state.pixelsMap.size > 0) {
-      const kept = new Map<number, PixelData>();
-      const cores = new Set<number>();
-      this.state.pixelsMap.forEach((p) => {
-        if (p.x >= 0 && p.x < res.width && p.y >= 0 && p.y < res.height) {
-          kept.set(p.y * res.width + p.x, p);
-          cores.add(p.coreId);
-        }
-      });
-      this.state.pixelsMap = kept;
-      this.state.activeCores = cores;
-      this.state.pixelCount = kept.size;
-      this.state.activeCoreCount = cores.size;
-    }
-    this.state.isDirty = true;
-    this.notify();
+    this.applyResolution(res);
     return true;
   }
 
@@ -150,10 +177,19 @@ class FramebufferStore {
   }
 
   public renderToCanvas(canvas: HTMLCanvasElement): void {
+    const { width, height } = this.state.resolution;
+
+    // Keep the backing store in lockstep with the active resolution. Resizing
+    // a canvas clears it, so this must happen before the context is acquired
+    // and before the pixel blit below.
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const { width, height } = this.state.resolution;
     const imgData = ctx.createImageData(width, height);
     const data = imgData.data;
 
