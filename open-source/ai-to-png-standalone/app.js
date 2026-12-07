@@ -30,9 +30,16 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs
   let pdfDoc = null;
   let totalPages = 0;
   let convertedImages = [];
-  let isConverting = false;
-  let cancelRequested = false;
   let blobUrls = [];
+
+  // A conversion "session" captures everything one run needs (file, document,
+  // locked resolution). The render loop re-validates its session after every
+  // async step; once a session is no longer current its results are discarded
+  // and it may not touch progress, status, or the results grid.
+  let activeSession = null;
+  let sessionCounter = 0;
+  // Guards against overlapping async file parses (e.g. two quick selections).
+  let parseToken = 0;
 
   function show(element) {
     if (element) element.classList.remove('hidden');
@@ -55,6 +62,43 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs
     blobUrls = [];
   }
 
+  // Releases every bitmap/result from the previous round: object URLs, the
+  // in-memory image list, and the rendered cards.
+  function releaseResults() {
+    clearBlobUrls();
+    convertedImages = [];
+    resultsGrid.innerHTML = '';
+  }
+
+  function destroyPdfDoc() {
+    if (pdfDoc && typeof pdfDoc.destroy === 'function') {
+      pdfDoc.destroy().catch(() => {});
+    }
+    pdfDoc = null;
+    totalPages = 0;
+  }
+
+  function isSessionCurrent(session) {
+    return activeSession === session;
+  }
+
+  function isSessionActive(session) {
+    return activeSession === session && !session.cancelled;
+  }
+
+  // Stops the current conversion session (if any) without touching the UI.
+  // The orphaned render loop notices on its next checkpoint and exits quietly.
+  function invalidateSession() {
+    if (activeSession) {
+      activeSession.cancelled = true;
+      if (activeSession.renderTask) {
+        try { activeSession.renderTask.cancel(); } catch (error) { /* already settled */ }
+        activeSession.renderTask = null;
+      }
+      activeSession = null;
+    }
+  }
+
   function setStatus(message, type) {
     if (!message) {
       hide(statusMessage);
@@ -67,6 +111,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs
     statusMessage.className = 'status';
     if (type === 'error') statusMessage.classList.add('error');
     if (type === 'success') statusMessage.classList.add('success');
+    if (type === 'warn') statusMessage.classList.add('warn');
     show(statusMessage);
   }
 
@@ -75,6 +120,12 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs
     progressBar.style.width = `${percent}%`;
     progressText.textContent = `${current} / ${total} artboard${total === 1 ? '' : 's'}`;
     progressDetail.textContent = detail;
+  }
+
+  function resetProgress() {
+    progressBar.style.width = '0%';
+    progressText.textContent = '0 / 0 artboards';
+    progressDetail.textContent = 'Preparing…';
   }
 
   async function handleFile(file) {
@@ -92,6 +143,13 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs
       return;
     }
 
+    // A new file replaces any previous round: stop the running conversion and
+    // release its bitmaps and document before parsing the new file.
+    invalidateSession();
+    releaseResults();
+    destroyPdfDoc();
+    const token = ++parseToken;
+
     aiFile = file;
     fileNameEl.textContent = file.name;
     fileDetailsEl.textContent = `${formatBytes(file.size)} · Parsing…`;
@@ -100,15 +158,23 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs
     hide(resultsSection);
     hide(progressSection);
     hide(resetBtn);
-    resultsGrid.innerHTML = '';
-    convertedImages = [];
-    clearBlobUrls();
+    hide(cancelBtn);
+    resetProgress();
     convertBtn.disabled = true;
+    downloadAllBtn.disabled = true;
 
     try {
       const arrayBuffer = await file.arrayBuffer();
-      pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-      totalPages = pdfDoc.numPages;
+      if (token !== parseToken) return;
+
+      const doc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      if (token !== parseToken) {
+        if (doc && typeof doc.destroy === 'function') doc.destroy().catch(() => {});
+        return;
+      }
+
+      pdfDoc = doc;
+      totalPages = doc.numPages;
 
       if (!totalPages) {
         setStatus('This AI file does not contain any renderable artboards.', 'error');
@@ -120,6 +186,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs
       convertBtn.disabled = false;
       setStatus('File parsed successfully. Choose a resolution and start conversion.', 'success');
     } catch (error) {
+      if (token !== parseToken) return;
       console.error('Failed to parse AI file:', error);
       const message = error && String(error.message || '').includes('Invalid PDF')
         ? 'This AI file does not include a PDF-compatible layer. Save it from Illustrator with PDF compatibility enabled.'
@@ -130,13 +197,25 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs
   }
 
   async function startConversion() {
-    if (!pdfDoc || isConverting) return;
+    if (!pdfDoc || activeSession) return;
 
-    isConverting = true;
-    cancelRequested = false;
-    convertedImages = [];
-    clearBlobUrls();
-    resultsGrid.innerHTML = '';
+    // Clean up the previous round's results before producing new ones.
+    releaseResults();
+
+    // Lock the file, document, and resolution for this run. Changing the
+    // resolution dropdown mid-conversion does not affect this session.
+    const session = {
+      id: ++sessionCounter,
+      file: aiFile,
+      baseName: aiFile.name.replace(/\.ai$/i, ''),
+      scale: Number.parseFloat(resolutionSelect.value || '2'),
+      doc: pdfDoc,
+      total: totalPages,
+      cancelled: false,
+      renderTask: null
+    };
+    activeSession = session;
+
     show(progressSection);
     show(resultsSection);
     show(cancelBtn);
@@ -145,37 +224,43 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs
     downloadAllBtn.disabled = true;
     setStatus('', '');
 
-    const baseName = aiFile.name.replace(/\.ai$/i, '');
-    const scale = Number.parseFloat(resolutionSelect.value || '2');
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d');
 
-    updateProgress(0, totalPages, 'Preparing conversion…');
+    updateProgress(0, session.total, 'Preparing conversion…');
 
-    for (let pageNumber = 1; pageNumber <= totalPages; pageNumber += 1) {
-      if (cancelRequested) break;
+    for (let pageNumber = 1; pageNumber <= session.total; pageNumber += 1) {
+      if (!isSessionActive(session)) break;
 
-      updateProgress(pageNumber - 1, totalPages, `Rendering artboard ${pageNumber} of ${totalPages}…`);
+      updateProgress(pageNumber - 1, session.total, `Rendering artboard ${pageNumber} of ${session.total}…`);
 
+      let page = null;
       try {
-        const page = await pdfDoc.getPage(pageNumber);
-        const viewport = page.getViewport({ scale });
+        page = await session.doc.getPage(pageNumber);
+        if (!isSessionActive(session)) break;
+
+        const viewport = page.getViewport({ scale: session.scale });
 
         canvas.width = viewport.width;
         canvas.height = viewport.height;
         context.clearRect(0, 0, canvas.width, canvas.height);
 
-        await page.render({ canvasContext: context, viewport }).promise;
+        const renderTask = page.render({ canvasContext: context, viewport });
+        session.renderTask = renderTask;
+        await renderTask.promise;
+        session.renderTask = null;
+        if (!isSessionActive(session)) break;
 
         const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+        if (!isSessionActive(session)) break;
         if (!blob) throw new Error('Canvas export returned an empty blob.');
 
         const url = URL.createObjectURL(blob);
         blobUrls.push(url);
 
-        const fileName = totalPages === 1
-          ? `${baseName}.png`
-          : `${baseName}_artboard_${pageNumber}.png`;
+        const fileName = session.total === 1
+          ? `${session.baseName}.png`
+          : `${session.baseName}_artboard_${pageNumber}.png`;
 
         const imageData = {
           name: fileName,
@@ -188,26 +273,35 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs
 
         convertedImages.push(imageData);
         appendResultCard(imageData);
-        page.cleanup();
       } catch (error) {
+        if (!isSessionActive(session)) break;
         console.error(`Failed to render artboard ${pageNumber}:`, error);
         appendFailureCard(pageNumber, error);
+      } finally {
+        session.renderTask = null;
+        if (page && typeof page.cleanup === 'function') page.cleanup();
       }
 
-      updateProgress(pageNumber, totalPages, `Processed ${pageNumber} of ${totalPages} artboards.`);
+      if (!isSessionActive(session)) break;
+
+      updateProgress(pageNumber, session.total, `Processed ${pageNumber} of ${session.total} artboards.`);
 
       if (pageNumber % 4 === 0) {
         await new Promise((resolve) => setTimeout(resolve, 0));
       }
     }
 
-    isConverting = false;
+    // Only the still-current session may report its outcome. A session that
+    // was invalidated by remove/re-select/reset exits without touching the UI.
+    if (!isSessionCurrent(session)) return;
+
+    activeSession = null;
     hide(cancelBtn);
     show(resetBtn);
     convertBtn.disabled = false;
 
-    if (cancelRequested) {
-      setStatus(`Conversion cancelled. ${convertedImages.length} image${convertedImages.length === 1 ? '' : 's'} generated before stopping.`, 'error');
+    if (session.cancelled) {
+      setStatus(`Conversion cancelled. ${convertedImages.length} image${convertedImages.length === 1 ? '' : 's'} generated before stopping.`, 'warn');
     } else if (convertedImages.length > 0) {
       setStatus(`Conversion complete. ${convertedImages.length} PNG image${convertedImages.length === 1 ? '' : 's'} ready for download.`, 'success');
     } else {
@@ -301,18 +395,15 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs
   }
 
   function resetAll(keepStatus) {
+    // Invalidate the running session first so its loop stops before we
+    // release the resources it might still be holding.
+    invalidateSession();
+    parseToken += 1;
+    releaseResults();
+    destroyPdfDoc();
     aiFile = null;
-    pdfDoc = null;
-    totalPages = 0;
-    convertedImages = [];
-    isConverting = false;
-    cancelRequested = false;
-    clearBlobUrls();
     fileInput.value = '';
-    resultsGrid.innerHTML = '';
-    progressBar.style.width = '0%';
-    progressText.textContent = '0 / 0 artboards';
-    progressDetail.textContent = 'Preparing…';
+    resetProgress();
     hide(fileCard);
     hide(settings);
     hide(progressSection);
@@ -364,11 +455,22 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs
   removeBtn.addEventListener('click', () => resetAll());
   convertBtn.addEventListener('click', startConversion);
   cancelBtn.addEventListener('click', () => {
-    cancelRequested = true;
-    setStatus('Cancellation requested… finishing the current artboard first.', 'error');
+    if (!activeSession || activeSession.cancelled) return;
+    activeSession.cancelled = true;
+    // Abort the in-flight render so cancellation takes effect immediately
+    // instead of waiting for the current artboard to finish.
+    if (activeSession.renderTask) {
+      try { activeSession.renderTask.cancel(); } catch (error) { /* already settled */ }
+      activeSession.renderTask = null;
+    }
+    setStatus('Cancelling… images finished so far are kept.', 'warn');
   });
   resetBtn.addEventListener('click', () => resetAll());
   downloadAllBtn.addEventListener('click', downloadAll);
 
-  window.addEventListener('beforeunload', clearBlobUrls);
+  window.addEventListener('beforeunload', () => {
+    invalidateSession();
+    clearBlobUrls();
+    destroyPdfDoc();
+  });
 })();

@@ -28,6 +28,37 @@ It intentionally removes ToolKnit-specific pieces such as:
 
 - `index.html` — standalone UI shell
 - `app.js` — browser conversion logic
+- `test/run-tests.js` — headless Node test suite (stubbed DOM / PDF.js / JSZip)
+- `test/make-sample-ai.js` — generates `test/sample-3-artboards.ai`, a minimal PDF-compatible `.ai` sample
+
+## Conversion sessions and resource cleanup
+
+Each conversion run captures a session (file, PDF document, and the resolution
+locked at start). The render loop re-validates its session after every async
+step, so cancelling, removing the file, picking a new file, or resetting
+immediately stops the old run from appending cards or overwriting progress.
+Starting a conversion, switching files, and resetting all release the previous
+round's object URLs and destroy the old PDF document; cancelled runs keep
+their finished images downloadable until the next run starts.
+
+## Testing
+
+```bash
+node test/run-tests.js
+```
+
+The suite covers multi-artboard conversion, mid-render cancellation,
+re-entry (re-select / remove during a run), object-URL and document cleanup,
+resolution locking, failure cards, the 50 MB guard, and ZIP packing.
+
+To try the UI manually, generate a sample file and serve the folder:
+
+```bash
+node test/make-sample-ai.js
+npx serve .
+```
+
+Then open the page and load `test/sample-3-artboards.ai`.
 
 ## How it works
 
