@@ -62,7 +62,10 @@ export function ImageExport({
       if (format === "svg") downloadSvg(svg, fileName)
       else await downloadPng(svg, width, height, fileName)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Export failed")
+      // Surface a readable message instead of an uncaught (async) exception.
+      console.error("Chart export failed:", cause)
+      const detail = cause instanceof Error ? cause.message : String(cause)
+      setError(detail ? `Export failed: ${detail}` : "Export failed. Please try again.")
     }
   }
 

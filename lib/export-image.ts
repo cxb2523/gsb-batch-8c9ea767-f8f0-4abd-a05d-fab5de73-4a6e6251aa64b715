@@ -25,25 +25,41 @@ export interface ExportImageOptions {
   legendBelow?: boolean
 }
 
+// Presentation attributes Recharts relies on. Shorthands ("font") come first
+// so the longhands after them win in the serialized style attribute.
 const STYLE_PROPS = [
+  "font",
+  "font-family",
+  "font-size",
+  "font-style",
+  "font-weight",
+  "font-variant",
+  "letter-spacing",
+  "text-anchor",
+  "text-decoration",
+  "dominant-baseline",
   "fill",
   "fill-opacity",
+  "fill-rule",
   "stroke",
   "stroke-width",
   "stroke-opacity",
   "stroke-dasharray",
+  "stroke-dashoffset",
   "stroke-linecap",
   "stroke-linejoin",
+  "stroke-miterlimit",
+  "paint-order",
+  "color",
   "opacity",
   "stop-color",
   "stop-opacity",
-  "font-family",
-  "font-size",
-  "font-weight",
-  "text-anchor",
-  "dominant-baseline",
   "visibility",
+  "display",
 ] as const
+
+// Ephemeral hover state that must not leak into a static export.
+const STRIP_SELECTOR = ".recharts-tooltip-cursor, .recharts-active-dot"
 
 const PADDING = 20
 const LEGEND_ROW_HEIGHT = 22
@@ -64,7 +80,13 @@ export function resolveCssColor(color: string, context: Element): string {
   return resolved || color
 }
 
-function inlineComputedStyles(source: Element, target: Element) {
+/**
+ * Copies `source`'s computed styles onto `target` as inline styles, recursing
+ * through both trees in lockstep. Nodes matching STRIP_SELECTOR are dropped
+ * from the clone during the same walk, so the source and clone child indexes
+ * never drift apart — stripping can't misalign the styles of later siblings.
+ */
+function bakeStyles(source: Element, target: Element) {
   const computed = getComputedStyle(source)
   const declarations = STYLE_PROPS.map((prop) => {
     let value = computed.getPropertyValue(prop)
@@ -76,10 +98,18 @@ function inlineComputedStyles(source: Element, target: Element) {
   target.setAttribute("style", declarations.join(";"))
   target.removeAttribute("class")
 
-  const sourceChildren = source.children
   const targetChildren = target.children
-  for (let i = 0; i < sourceChildren.length; i++) {
-    if (targetChildren[i]) inlineComputedStyles(sourceChildren[i], targetChildren[i])
+  let targetIndex = 0
+  for (const sourceChild of Array.from(source.children)) {
+    if (sourceChild.matches(STRIP_SELECTOR)) {
+      // Drop the clone's counterpart; its siblings shift down into the slot,
+      // so the target index stays put for the next source child.
+      targetChildren[targetIndex]?.remove()
+      continue
+    }
+    const targetChild = targetChildren[targetIndex]
+    if (targetChild) bakeStyles(sourceChild, targetChild)
+    targetIndex++
   }
 }
 
@@ -152,8 +182,7 @@ export function buildChartSvg(
   const muted = resolveCssColor("var(--muted-foreground)", container)
 
   const clone = source.cloneNode(true) as SVGSVGElement
-  inlineComputedStyles(source, clone)
-  clone.querySelectorAll(".recharts-tooltip-cursor, .recharts-active-dot").forEach((el) => el.remove())
+  bakeStyles(source, clone)
 
   const parts: string[] = []
   let y = PADDING
@@ -248,12 +277,16 @@ export async function downloadPng(
   try {
     const image = new Image()
     image.src = url
-    await image.decode()
+    try {
+      await image.decode()
+    } catch {
+      throw new Error("The chart image could not be rendered")
+    }
     const canvas = document.createElement("canvas")
     canvas.width = width * scale
     canvas.height = height * scale
     const ctx = canvas.getContext("2d")
-    if (!ctx) throw new Error("Canvas is not supported")
+    if (!ctx) throw new Error("Canvas is not supported in this browser")
     ctx.scale(scale, scale)
     ctx.drawImage(image, 0, 0, width, height)
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"))
