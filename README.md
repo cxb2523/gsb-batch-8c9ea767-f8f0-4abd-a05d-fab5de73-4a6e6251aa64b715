@@ -217,6 +217,12 @@ Blender 5.2.0 is the minimum version. A few features use Blender 5.3 APIs when t
 
 ## Changelog:
 
+- ### Unreleased
+    - **Fixed:** Render Screenshot computes tile positions from the capture density the node editor actually delivers (its View2D zoom ceiling), so a clamped zoom or a resized window no longer leaves misaligned tiles or missing edges.
+    - **Fixed:** Render Screenshot overlaps captures but writes each output pixel once, so tile seams neither duplicate pixels nor leave gaps, and the image matches the size shown on the panel button.
+    - **Fixed:** Render Screenshot restores the user's view, overlays, and fullscreen state on success, on a capture error, and on a failed output write — and an area that was already maximized is never un-maximized.
+    - **Fixed:** Render Screenshot resolves output path variables before checking for existing files and writing, and writes through a temporary file so a failed save reports an error and leaves no partial image behind.
+
 - ### 0.4.x
     - **Breaking:** naming convention pass. Settings and preferences now use `<feature>_<property>` names, and operators use `renderkit.<feature>_<action>`.
         - Preferences are migrated automatically (values are copied from the old names the first time the add-on loads), so no settings should need to be re-entered. FFmpeg and ImageMagick locations and Pushover keys were not renamed.
