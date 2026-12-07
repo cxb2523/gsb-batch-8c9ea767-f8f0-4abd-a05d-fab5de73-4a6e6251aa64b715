@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Hand Particles</title>
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="./style.css">
+
+    <!-- BOOTSTRAP ICONS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <!-- DAISYUI -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5" type="text/css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" type="text/css" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+    <!-- SCRIPT -->
+    <script src="./script.js" defer></script>
+
+    <!-- THREE.JS -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+    <!-- MEDIAPIPE HANDS TRACKING -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+</head>
+
+<body>
+    <main>
+        <!-- TOP CONTAINER -->
+        <div class="fixed top-0 left-0 w-full h-auto p-4 flex flex-row justify-between items-start z-50">
+            <!-- Camera with hands tracking -->
+            <div id="camera-container" class="relative w-[150px] h-[113px] lg:w-[300px] lg:h-[225px] rounded-2xl border-2 lg:border-3 bg-black overflow-hidden">
+                <video class="absolute inset-0 w-full h-full object-cover -scale-x-100" autoplay playsinline muted></video>
+                <canvas class="absolute inset-0 w-full h-full object-cover pointer-events-none"></canvas>
+            </div>
+            <!-- Toggle mode button -->
+            <label class="swap swap-rotate">
+                <input type="checkbox" class="theme-controller" value="black" />
+                <i class="bi bi-sun-fill swap-on"></i>
+                <i class="bi bi-moon-stars-fill swap-off"></i>
+            </label>
+        </div>
+
+        <!-- THREE.JS CANVAS -->
+        <canvas id="three-canvas" class="fixed inset-0 z-0 pointer-events-none"></canvas>
+
+        <!-- BOTTOM CONTAINER -->
+        <div class="fixed left-0 bottom-0 w-full h-auto p-4 flex flex-row justify-between items-center">
+            <!-- GITHUB LINK -->
+            <a class="tooltip tooltip-right" data-tip="Click to visit the GitHub repository." href="https://github.com/fchavonet/creative_coding-hand_particles" target="_blank">
+                <img src="https://img.shields.io/github/stars/fchavonet/creative_coding-hand_particles?style=social&label=GitHub%20Stars" alt="GitHub Stars">
+            </a>
+
+            <!-- PORTFOLIO LINK -->
+            <a class="link link-hover text-xs" href="https://www.fchavonet.dev" target="_blank">
+                www.fchavonet.dev
+            </a>
+        </div>
+
+        <!-- RESPONSIVE WARNING -->
+        <dialog id="responsive-warning" class="modal backdrop-blur-xl">
+            <div class="modal-box max-w-xs flex flex-col justify-center items-center gap-4 text-center rounded-xl bg-base-300">
+                <i class="bi bi-aspect-ratio text-4xl"></i>
+
+                <p class="text-lg font-semibold -mt-2">
+                    This web application is designed for larger screens.
+                </p>
+
+                <p class="text-xs">
+                    A mobile-friendly version is coming soon...
+                </p>
+            </div>
+        </dialog>
+    </main>
+</body>
+
+</html>
