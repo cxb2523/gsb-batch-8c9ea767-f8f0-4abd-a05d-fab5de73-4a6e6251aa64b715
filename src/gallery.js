@@ -28,7 +28,7 @@ export async function showGallery(name) {
   try { const g = await import('./draw/ground.js'); if (g.gallery) mods.ground = g.gallery; } catch {}
   const wrap = document.createElement('div');
   wrap.className = 'gal';
-  wrap.style.backgroundImage = `url(${papers().sky.toDataURL()})`;
+  wrap.style.backgroundImage = `url(${papers('small').get('sky').toDataURL()})`;
   document.body.appendChild(wrap);
   const t0 = performance.now();
   for (const [label, c] of (mods[name] || mods.land)()) {
@@ -56,7 +56,7 @@ export async function showGallery(name) {
   const sheet = document.createElement('canvas');
   sheet.width = W; sheet.height = y + rowH + pad;
   const g = sheet.getContext('2d');
-  g.fillStyle = g.createPattern(papers().sky, 'repeat');
+  g.fillStyle = g.createPattern(papers('small').get('sky'), 'repeat');
   g.fillRect(0, 0, sheet.width, sheet.height);
   for (const p of pos) g.drawImage(p.c, p.x, p.y, p.w, p.h);
   const blob = await new Promise((r) => sheet.toBlob(r, 'image/png'));

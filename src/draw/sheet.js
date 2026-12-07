@@ -3,7 +3,7 @@
 // then S.finish() trims any ink that strayed off the paper.
 
 import { makeRng } from './rng.js';
-import { canvas, papers, ageEdges } from './paper.js';
+import { canvas, papers, tierForSize, ageEdges } from './paper.js';
 import { Pen, paperFill } from './ink.js';
 
 export const SHEET_BOLD = 1.5;
@@ -12,8 +12,11 @@ export function makeSheet(w, h, seed, tone = 'warm') {
   const c = canvas(w, h);
   const ctx = c.getContext('2d');
   const rnd = makeRng(seed);
-  const tile = papers()[tone];
-  const off = [Math.floor(rnd() * 512), Math.floor(rnd() * 512)];
+  // big flats paper themselves from the 1024 px tier so close views stay crisp;
+  // small cut sheets keep the 512 px tier
+  const tier = tierForSize(w, h);
+  const tile = papers(tier).get(tone);
+  const off = [Math.floor(rnd() * tile.width), Math.floor(rnd() * tile.height)];
   let mask = null;
   const S = {
     c, ctx, rnd, w, h, tone,

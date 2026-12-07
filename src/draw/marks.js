@@ -114,7 +114,8 @@ export function drawSun() {
 export function drawSky(sunU = 0.9055, sunV = 0.5837) {
   const w = 4096, h = 2048, c = canvas(w, h), ctx = c.getContext('2d');
   const rnd = makeRng(804);
-  ctx.fillStyle = ctx.createPattern(papers().sky, 'repeat');
+  // the backdrop is one of the largest sheets in the world: use the 1024 px tier
+  ctx.fillStyle = ctx.createPattern(papers('large').get('sky'), 'repeat');
   ctx.fillRect(0, 0, w, h);
   ageSheet(ctx, w, h, rnd, { blotches: 30, stains: 5, fox: 320, foxScale: 1.7, amount: 1 });
   const hz = h / 2, TAU = Math.PI * 2;
@@ -189,7 +190,7 @@ export function drawSky(sunU = 0.9055, sunV = 0.5837) {
 // they stay sharp however close the camera comes.
 export function drawGrain() {
   const n = 512, c = canvas(n, n), ctx = c.getContext('2d');
-  ctx.drawImage(papers().warm, 0, 0);
+  ctx.drawImage(papers('small').get('warm'), 0, 0);
   const img = ctx.getImageData(0, 0, n, n), d = img.data;
   let mean = 0;
   for (let i = 0; i < d.length; i += 4) mean += d[i] + d[i + 1] + d[i + 2];

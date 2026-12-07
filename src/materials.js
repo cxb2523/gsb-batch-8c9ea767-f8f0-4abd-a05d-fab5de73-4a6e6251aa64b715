@@ -23,13 +23,27 @@ export function setGrain(tex) { grainTex = tex; }
 
 // Canvas textures are uploaded premultiplied and decoded here, so the cut
 // edge of a sheet never picks up a dark fringe from transparent texels.
+//
+// Filtering follows the texture's own size: small marks do not need a full
+// mip chain (and would only pay the memory for it), while the big ground and
+// backdrop sheets get mips plus the strongest anisotropy the GPU offers, so
+// grazing angles keep their grain instead of smearing.
 export function sheetTexture(cnv, o = {}) {
+  if (!cnv || (cnv.width === 0 && cnv.height === 0)) {
+    // a released pool canvas must never reach the GPU: that uploads as a black
+    // texture and every material referencing it goes black
+    throw new Error('sheetTexture called with an empty/released canvas');
+  }
+  const longEdge = Math.max(cnv.width || 0, cnv.height || 0);
+  const mips = o.mips ?? longEdge >= 256;
+  // default anisotropy scales with size; callers may still cap it explicitly
+  const aniso = o.aniso ?? (longEdge >= 2048 ? 8 : longEdge >= 1024 ? 4 : 2);
   const t = new THREE.CanvasTexture(cnv);
   t.colorSpace = THREE.NoColorSpace;
   t.premultiplyAlpha = true;
-  t.anisotropy = o.aniso ?? 8;
-  t.generateMipmaps = o.mips ?? true;
-  t.minFilter = t.generateMipmaps ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
+  t.anisotropy = aniso;
+  t.generateMipmaps = mips;
+  t.minFilter = mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
   t.magFilter = THREE.LinearFilter;
   if (o.repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
   return t;

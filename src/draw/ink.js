@@ -444,7 +444,7 @@ export function applyTooth(layer, amount = 0.55) {
   ctx.save();
   ctx.globalCompositeOperation = 'destination-out';
   ctx.globalAlpha = amount;
-  ctx.fillStyle = ctx.createPattern(papers().tooth, 'repeat');
+  ctx.fillStyle = ctx.createPattern(papers('small').getTooth(), 'repeat');
   ctx.fillRect(0, 0, layer.c.width, layer.c.height);
   ctx.restore();
 }

@@ -287,7 +287,7 @@ export async function buildWorld(scene, renderer, step) {
     }
     g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nr, 3)); g.setIndex(idx);
     const dc = canvas(256, 256), dx = dc.getContext('2d');
-    dx.fillStyle = dx.createPattern(P.pale, 'repeat'); dx.fillRect(0, 0, 256, 256);
+    dx.fillStyle = dx.createPattern(P.get('pale'), 'repeat'); dx.fillRect(0, 0, 256, 256);
     dx.globalCompositeOperation = 'multiply';
     const dp = new Pen(dx, makeRng(77), { k: 1 });
     for (let k = 0; k < 40; k++) { const yy = rnd() * 256; dp.line(rnd() * 200, yy, rnd() * 200 + 50, yy + rnd.bell() * 4, { w: 1, a: 0.7 }); }

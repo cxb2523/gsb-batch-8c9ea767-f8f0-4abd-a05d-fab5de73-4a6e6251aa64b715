@@ -251,6 +251,7 @@ export async function boot(q, loader, onReady) {
   if (!debug) return;
   window.__ink = {
     gpu, world, flight, air, camera, renderer, scene, U, buildMs, sound, tick, controls, planeScreen, steps: done,
+    paper: window.__paper,
     fps: () => fps,
     info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }),
     cam(name) { if (name === 'hero') { flight.reset(); flight.pose(plane); chase.snap(flight); } else setFixed(CAMERAS[name]); },

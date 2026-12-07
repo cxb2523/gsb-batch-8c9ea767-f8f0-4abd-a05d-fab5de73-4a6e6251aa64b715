@@ -38,7 +38,7 @@ export class Loader {
     document.body.appendChild(c);
     this.c = c; this.ctx = c.getContext('2d');
     this.p = 0; this.shown = 0; this.alive = true; this.foldT = -1; this.target = null;
-    this.paper = papers();
+    this.paper = papers('small');
     const rnd = makeRng(2024);
     // every stroke gets its own slight wander, fixed for the session
     this.strokes = STROKES.map((s) => ({ ...s, ph: rnd() * 100, len: Math.hypot(s.b[0] - s.a[0], (s.b[1] - s.a[1]) * 1.4) }));
@@ -60,7 +60,7 @@ export class Loader {
     const bg = document.createElement('canvas');
     bg.width = this.c.width; bg.height = this.c.height;
     const g = bg.getContext('2d');
-    g.fillStyle = g.createPattern(this.paper.warm, 'repeat');
+    g.fillStyle = g.createPattern(this.paper.get('warm'), 'repeat');
     g.fillRect(0, 0, bg.width, bg.height);
     g.globalCompositeOperation = 'multiply';
     const rnd = makeRng(77);
@@ -77,7 +77,7 @@ export class Loader {
       g.fillStyle = gr; g.fillRect(x - r * 2, y - r * 2, r * 4, r * 4);
     }
     this.bg = bg;
-    this.sheetFill = this.ctx.createPattern(this.paper.pale, 'repeat');
+    this.sheetFill = this.ctx.createPattern(this.paper.get('pale'), 'repeat');
     // layout, in CSS pixels
     this.H = Math.min(this.vh * 0.5, this.vw * 0.8);
     this.W = this.H / 1.4;

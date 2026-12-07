@@ -32,7 +32,7 @@ function riverBanks() {
 export function drawGround() {
   const c = canvas(N, N), ctx = c.getContext('2d');
   const rnd = makeRng(9001);
-  ctx.fillStyle = ctx.createPattern(papers().warm, 'repeat');
+  ctx.fillStyle = ctx.createPattern(papers('large').get('warm'), 'repeat');
   ctx.fillRect(0, 0, N, N);
   ageSheet(ctx, N, N, rnd, { blotches: 26, stains: 9, fox: 500, foxScale: 1.6 });
 
@@ -320,7 +320,7 @@ export function drawGround() {
 export function drawFarGround(span = 7200) {
   const n = 1024, c = canvas(n, n), ctx = c.getContext('2d');
   const rnd = makeRng(9002), k = n / span, q = (v) => (v + span / 2) * k;
-  ctx.fillStyle = ctx.createPattern(papers().warm, 'repeat');
+  ctx.fillStyle = ctx.createPattern(papers('large').get('warm'), 'repeat');
   ctx.fillRect(0, 0, n, n);
   const pts = [[430, -span / 2], ...COAST, [640, span / 2], [span / 2, span / 2], [span / 2, -span / 2]].map((p) => [q(p[0]), q(p[1])]);
   wash(ctx, rnd, path(pts), WASH.water, { a: 0.4, edge: 0, box: [q(400), 0, n, n], blots: 6 });
@@ -340,7 +340,7 @@ export function drawGroundDetail() {
   const n = 512, c = canvas(n, n), ctx = c.getContext('2d');
   const rnd = makeRng(9003);
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, n, n);
-  const g = papers().warm;
+  const g = papers('small').get('warm');
   ctx.globalCompositeOperation = 'luminosity'; ctx.globalAlpha = 0.9; ctx.drawImage(g, 0, 0); ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'multiply';
   const pen = new Pen(ctx, rnd, { k: 1 });

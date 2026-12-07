@@ -92,20 +92,74 @@ export function toothTile(size, seed) {
   return c;
 }
 
-let cache = null;
-// Shared tiles, built once.
-export function papers() {
-  if (cache) return cache;
-  cache = {
-    warm: paperTile(512, 11, TONES.warm),
-    buff: paperTile(512, 12, TONES.buff),
-    cool: paperTile(512, 13, TONES.cool),
-    pale: paperTile(512, 14, TONES.pale),
-    sky: paperTile(512, 15, TONES.sky, 0.8),
-    vellum: paperTile(512, 16, TONES.vellum, 0.7),
-    tooth: toothTile(256, 17),
+// Texture pool, split by use instead of one shared cache. Small cut sheets keep
+// the 512 px tiles; the big flat surfaces (ground, sky, close flats) draw from
+// the 1024 px tier so the grain keeps its size when the camera comes near.
+// Within a tier each tone is generated at most once and the same canvas is
+// handed back every time, until releasePapers() drops the pool.
+export const TIERS = { small: 512, large: 1024 };
+export const LARGE_TIER_MIN = 1024;   // a sheet whose long edge reaches this draws from the large tier
+
+const TILE_SPEC = [
+  ['warm', 11, TONES.warm, 1],
+  ['buff', 12, TONES.buff, 1],
+  ['cool', 13, TONES.cool, 1],
+  ['pale', 14, TONES.pale, 1],
+  ['sky', 15, TONES.sky, 0.8],
+  ['vellum', 16, TONES.vellum, 0.7],
+];
+
+// tier name for a canvas of the given pixel dimensions
+export function tierForSize(w, h) {
+  return Math.max(Math.round(w), Math.round(h)) >= LARGE_TIER_MIN ? 'large' : 'small';
+}
+
+let pools = { small: null, large: null };
+function emptyPool() {
+  // tones are generated on first request, so a page that never papers anything
+  // large never pays for the 1024 px canvases (4 MB each in backing store)
+  const p = { size: 0, tiles: new Map(), _tooth: null };
+  p.get = (tone) => {
+    let c = p.tiles.get(tone);
+    if (!c) {
+      const spec = TILE_SPEC.find(([t]) => t === tone);
+      if (!spec) throw new Error(`unknown paper tone "${tone}"`);
+      const [, seedBase, toneRgb, strength] = spec;
+      // fixed seeds per (tier, tone): a regenerated tile is pixel-identical,
+      // and the small tier stays what the old single cache produced
+      c = paperTile(p.size, seedBase * 1000 + p.size, toneRgb, strength);
+      p.tiles.set(tone, c);
+    }
+    return c;
   };
-  return cache;
+  p.getTooth = () => p._tooth ?? (p._tooth = toothTile(256, 17000 + p.size));
+  return p;
+}
+
+function buildPool(tier) {
+  const p = emptyPool();
+  p.size = TIERS[tier];
+  return p;
+}
+
+// One tier's shared tiles, built lazily on first use so a page that never shows
+// a large sheet never pays for the 1024 px canvases.
+export function papers(tier = 'small') {
+  if (tier !== 'small' && tier !== 'large') throw new Error(`unknown paper tier "${tier}"`);
+  return pools[tier] ?? (pools[tier] = buildPool(tier));
+}
+
+// A single shared tile, picking the tier from the canvas it will paper.
+export function paperFor(tone, w, h) {
+  return papers(tierForSize(w, h)).get(tone);
+}
+
+// Drop every pooled canvas. The canvases are not mutated: all references held by
+// existing drawings keep working, while the canvases themselves become eligible
+// for garbage collection. The next papers() call rebuilds from the fixed seeds,
+// so a released-and-regenerated tile is pixel-identical to its first version.
+export function releasePapers() {
+  pools = { small: null, large: null };
 }
 
 // Stains, foxing and tide marks for big rectangular sheets (ground, sky).
