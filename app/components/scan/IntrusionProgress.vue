@@ -38,6 +38,8 @@ import {
   type Bitmap,
 } from '~/utils/intrusion/sprites'
 import { fitText } from '~/utils/intrusion/text'
+import { createFrameLoop } from '~/utils/intrusion/frame-loop'
+import { createObjectCache, createTokenCache, themeSignature } from '~/utils/intrusion/color-cache'
 
 const props = withDefaults(
   defineProps<{
@@ -105,52 +107,87 @@ const looping = ref(false)
 const wrapper = ref<HTMLDivElement | null>(null)
 const canvas = ref<HTMLCanvasElement | null>(null)
 let ctx: CanvasRenderingContext2D | null = null
-let rafId = 0
 let mounted = false
-let lastTs = 0
-let accMs = 0
 let reducedMotion = false
 let resizeObserver: ResizeObserver | null = null
+let themeObserver: MutationObserver | null = null
 let motionQuery: MediaQueryList | null = null
+let schemeQuery: MediaQueryList | null = null
+let dpr = 1
+let spriteDensity = 1
+let appliedTheme = ''
 const FRAME_MS = 1000 / 30
 
 // --- colors & sprites ----------------------------------------------------------
-const colors = new Map<string, string>()
+// Token colors and tinted sprites are cached per theme and per pixel density:
+// a theme switch or a devicePixelRatio change invalidates both, so the next
+// frame re-reads the current tokens and re-rasterizes sprites at the new scale.
+const colorCache = createTokenCache()
+const sprites = createObjectCache<HTMLCanvasElement>()
+
 function color(tokenName: string): string {
-  let c = colors.get(tokenName)
-  if (c === undefined) {
-    c = getComputedStyle(document.documentElement).getPropertyValue(tokenName).trim()
-    colors.set(tokenName, c)
-  }
-  return c
+  return colorCache.get(tokenName, (name) =>
+    getComputedStyle(document.documentElement).getPropertyValue(name).trim(),
+  )
 }
 
-const sprites = new Map<string, HTMLCanvasElement>()
-function sprite(bitmap: Bitmap, colorToken: string): HTMLCanvasElement | null {
-  const key = `${colorToken}|${bitmap.join('/')}`
-  const cached = sprites.get(key)
-  if (cached) return cached
-  const c = document.createElement('canvas')
-  c.width = bitmap[0]!.length
-  c.height = bitmap.length
-  const g = c.getContext('2d')
-  if (!g) return null
-  g.fillStyle = color(colorToken)
-  bitmap.forEach((row, y) => {
-    for (let x = 0; x < row.length; x++) if (row[x] === '#') g.fillRect(x, y, 1, 1)
+/** Device pixels per logical simulation unit (backing-store density). */
+function canvasScale(): number {
+  return Math.max(1, (canvas.value?.width ?? SIM_W) / SIM_W)
+}
+
+/** Rasterize a sprite at exactly the device-pixel size it will be drawn, so
+ * each bitmap pixel lands on whole device pixels and blitting is 1:1 — no
+ * resampling, so it stays crisp at any DPR instead of being amplified from a
+ * low-resolution sprite. The DPR-driven density is part of the cache key. */
+function sprite(bitmap: Bitmap, colorToken: string, scale: number): HTMLCanvasElement | null {
+  const tint = color(colorToken)
+  const k = canvasScale()
+  const key = `${tint}|${k}|${scale}|${bitmap.join('/')}`
+  return sprites.get(key, () => {
+    const cols = bitmap[0]!.length
+    const rows = bitmap.length
+    const c = document.createElement('canvas')
+    c.width = Math.round(cols * scale * k)
+    c.height = Math.round(rows * scale * k)
+    const g = c.getContext('2d')
+    if (!g) return c
+    g.imageSmoothingEnabled = false
+    g.fillStyle = tint
+    bitmap.forEach((row, y) => {
+      const y0 = Math.round(y * scale * k)
+      const y1 = Math.round((y + 1) * scale * k)
+      const h = y1 - y0
+      for (let x = 0; x < row.length; x++) {
+        if (row[x] !== '#') continue
+        const x0 = Math.round(x * scale * k)
+        const w = Math.round((x + 1) * scale * k) - x0
+        g.fillRect(x0, y0, w, h)
+      }
+    })
+    return c
   })
-  sprites.set(key, c)
-  return c
 }
 
-function blit(s: HTMLCanvasElement | null, x: number, y: number, scale: number): void {
-  if (s && ctx) ctx.drawImage(s, Math.round(x), Math.round(y), s.width * scale, s.height * scale)
+function blit(s: HTMLCanvasElement | null, x: number, y: number): void {
+  if (!s || !ctx) return
+  // Sprites are pre-rasterized at the exact device size; drawing them at
+  // `size / canvasScale()` under the backing transform maps them 1:1 onto
+  // device pixels, so smoothing off has nothing to interpolate.
+  const k = canvasScale()
+  ctx.imageSmoothingEnabled = false
+  ctx.drawImage(s, Math.round(x), Math.round(y), s.width / k, s.height / k)
 }
 
 // --- drawing ---------------------------------------------------------------
-// Canvas fonts can't read CSS variables; resolved once on mount.
-let displayFont = 'sans-serif'
-let monoFont = 'monospace'
+// Canvas fonts can't read CSS variables; resolved lazily and re-resolved
+// after a theme invalidation (the `displayFont`/`monoFont` let stays empty).
+let displayFont = ''
+let monoFont = ''
+function resolveFonts(): void {
+  displayFont = color('--font-display') || 'sans-serif'
+  monoFont = color('--font-mono') || 'monospace'
+}
 
 function laneNote(lane: Lane, i: number): string {
   switch (lane.state) {
@@ -202,10 +239,9 @@ function drawLanes(g: CanvasRenderingContext2D, lanes: Lane[]): void {
     g.globalAlpha = finished ? 0.55 : 1
     const iconScale = h >= 22 ? 2 : 1.5
     blit(
-      sprite(ENGINE_ICONS[lane.engine], tokenName),
+      sprite(ENGINE_ICONS[lane.engine], tokenName, iconScale),
       LANE_X + 5,
       y + (h - 7 * iconScale) / 2,
-      iconScale,
     )
     g.fillStyle = color(waiting ? MUTED_TEXT_TOKEN : TEXT_TOKEN)
     g.font = `${h >= 22 ? 9 : 8}px ${displayFont}`
@@ -288,7 +324,7 @@ function drawTarget(g: CanvasRenderingContext2D): void {
       : sim.outcome === 'lost'
         ? QUEUED_COLOR_TOKEN
         : SERVER_COLOR_TOKEN
-  blit(sprite(SERVER, serverToken), TARGET_X - 10, TARGET_Y - 13, 2)
+  blit(sprite(SERVER, serverToken, 2), TARGET_X - 10, TARGET_Y - 13)
   if (sim.active >= 0 && !sim.outcome) {
     // Activity LEDs blink while under attack.
     g.fillStyle = color(TERMINAL_COLOR_TOKEN)
@@ -350,6 +386,7 @@ function drawProgressBar(g: CanvasRenderingContext2D): void {
 
 function draw(): void {
   if (!ctx || !canvas.value) return
+  if (!displayFont || !monoFont) resolveFonts()
   const g = ctx
   const k = canvas.value.width / SIM_W
   g.setTransform(k, 0, 0, k, 0, 0)
@@ -386,41 +423,68 @@ function draw(): void {
 }
 
 // --- frame loop --------------------------------------------------------------
-function frame(ts: number): void {
-  rafId = 0
-  // Clamp: a long gap (tab throttled) must not teleport the simulation.
-  accMs += Math.min(ts - lastTs, 100)
-  lastTs = ts
-  if (accMs >= FRAME_MS) {
+// All scheduling goes through this loop, which owns the only pending frame
+// id: `start()` is idempotent and a stale callback (queued before a stop or
+// restart) is ignored. That is what guarantees one loop at a time across
+// visibility and reduced-motion toggles.
+let accMs = 0
+const loop = createFrameLoop({
+  request: (cb) => requestAnimationFrame(cb),
+  cancel: (id) => cancelAnimationFrame(id),
+  onStop: () => {
+    looping.value = false
+  },
+  onFrame(deltaMs) {
+    // A clock jump (tab throttled, resume) must not teleport the simulation.
+    accMs += Math.min(deltaMs, 100)
+    if (accMs < FRAME_MS) return !isSettled(sim)
     stepSim(sim, accMs)
     accMs = 0
+    syncBanner()
     draw()
-    const banner = bannerVisible(sim)
-    if (banner !== bannerOn.value) bannerOn.value = banner
-  }
-  if (isSettled(sim)) stopLoop()
-  else schedule()
-}
+    return !isSettled(sim)
+  },
+})
 
-function schedule(): void {
-  rafId = requestAnimationFrame(frame)
-  looping.value = true
+function syncBanner(): void {
+  const banner = bannerVisible(sim)
+  if (banner !== bannerOn.value) bannerOn.value = banner
 }
 
 function startLoop(): void {
-  if (!mounted || rafId || reducedMotion || document.hidden || isSettled(sim)) return
-  lastTs = performance.now()
-  accMs = 0
-  schedule()
+  // Never schedule while unmounted, hidden, or in reduced-motion mode: in
+  // those states the component draws still frames on data changes instead.
+  if (!mounted || reducedMotion || document.hidden || isSettled(sim)) {
+    looping.value = false
+    return
+  }
+  // A fresh start drops any partial frame accumulator, so the first frame
+  // after a pause only measures from now — no leftover time is applied.
+  if (!loop.running) accMs = 0
+  loop.start()
+  looping.value = true
 }
 
 function stopLoop(): void {
-  if (rafId) cancelAnimationFrame(rafId)
-  rafId = 0
+  loop.stop()
   looping.value = false
+  accMs = 0
+}
+
+/** Drop every cached color and sprite — a theme or DPR change invalidates
+ * both, and the next draw re-reads tokens and re-rasterizes sprites. */
+function invalidateCaches(): void {
+  colorCache.invalidate()
+  sprites.invalidate()
+  // Fonts are CSS-variable values too; re-resolve them on the next draw.
+  displayFont = ''
+  monoFont = ''
 }
 
 function onVisibility(): void {
+  // On resume the loop restarts from the current simulation state: the frame
+  // loop resets its timestamp baseline, and `stepSim` only advances from
+  // `sim.timeMs` — nothing is replayed or rewound.
   if (document.hidden) stopLoop()
   else startLoop()
 }
@@ -430,23 +494,63 @@ function onMotionChange(): void {
   if (reducedMotion) {
     stopLoop()
     settleSim(sim)
+    syncBanner()
     draw()
   } else startLoop()
 }
 
+/** When the theme identity changes, colors and sprites are stale. Redraw the
+ * current frame with the fresh tokens; the running loop also picks them up
+ * on its next frame because `draw` re-resolves colors. */
+function onThemeChange(): void {
+  const signature = themeSignature(document.documentElement)
+  if (signature === appliedTheme) return
+  appliedTheme = signature
+  invalidateCaches()
+  draw()
+}
+
+/** The OS light/dark preference can change the tokens without touching the
+ * root attributes (when the theme is driven entirely by `prefers-color-scheme`),
+ * so treat it as a theme change too. */
+function onSchemeChange(): void {
+  invalidateCaches()
+  draw()
+}
+
+/** Match the canvas backing store to the wrapper's CSS width times the
+ * current devicePixelRatio, then repaint. A DPR change (monitor move, zoom)
+ * resizes the backing store and drops the sprites, which were rasterized at
+ * the old density. */
 function resize(): void {
   const el = canvas.value
   if (!el || !wrapper.value) return
+  const nextDpr = window.devicePixelRatio || 1
   const cssW = wrapper.value.clientWidth || SIM_W
-  const w = Math.max(SIM_W, Math.round(cssW * (window.devicePixelRatio || 1)))
+  const w = Math.max(SIM_W, Math.round(cssW * nextDpr))
+  const h = Math.round((w * SIM_H) / SIM_W)
+  if (w === el.width && h === el.height && nextDpr === dpr) return
+  const density = Math.max(1, Math.round(w / SIM_W))
+  // A new backing-store size — and especially a new DPR — invalidates sprites
+  // rasterized at the old density; the theme colors stay valid. (The sprite
+  // cache key also carries the density, so this is belt and braces.)
+  if (density !== spriteDensity) {
+    spriteDensity = density
+    sprites.invalidate()
+  }
+  dpr = nextDpr
   el.width = w
-  el.height = Math.round((w * SIM_H) / SIM_W)
+  el.height = h
+  // Redraw now so a paused (hidden/reduced-motion) canvas reflects the new
+  // density immediately; the loop, if running, repaints next frame anyway.
   draw()
 }
 
 function sync(): void {
   syncSim(sim, hud.value, stage.value)
+  syncBanner()
   if (reducedMotion) {
+    // One still frame per data change: settle instantly, never animate.
     settleSim(sim)
     draw()
   } else startLoop()
@@ -461,29 +565,48 @@ watch([hud, stage], () => {
 onMounted(() => {
   ctx = canvas.value?.getContext('2d') ?? null
   mounted = true
-  displayFont = color('--font-display') || 'sans-serif'
-  monoFont = color('--font-mono') || 'monospace'
+  dpr = window.devicePixelRatio || 1
+  appliedTheme = themeSignature(document.documentElement)
   motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null
   reducedMotion = motionQuery?.matches ?? false
   motionQuery?.addEventListener('change', onMotionChange)
+  schemeQuery = window.matchMedia?.('(prefers-color-scheme: dark)') ?? null
+  schemeQuery?.addEventListener('change', onSchemeChange)
   document.addEventListener('visibilitychange', onVisibility)
+  // A DPR change (window moved to another monitor, browser zoom) does not
+  // alter the CSS box, so ResizeObserver may stay silent; `resize` is also
+  // driven by the window's own resize (and re-checks devicePixelRatio).
+  window.addEventListener('resize', resize)
   if (typeof ResizeObserver !== 'undefined' && wrapper.value) {
     resizeObserver = new ResizeObserver(resize)
     resizeObserver.observe(wrapper.value)
   }
+  if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
+    themeObserver = new MutationObserver(onThemeChange)
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'style', 'data-theme', 'data-color-mode', 'data-dark'],
+    })
+  }
   resize()
   sync()
-  draw()
 })
 
 onUnmounted(() => {
   mounted = false
   stopLoop()
   document.removeEventListener('visibilitychange', onVisibility)
+  window.removeEventListener('resize', resize)
   motionQuery?.removeEventListener('change', onMotionChange)
+  schemeQuery?.removeEventListener('change', onSchemeChange)
   resizeObserver?.disconnect()
-  sprites.clear()
-  colors.clear()
+  themeObserver?.disconnect()
+  resizeObserver = null
+  themeObserver = null
+  motionQuery = null
+  schemeQuery = null
+  ctx = null
+  invalidateCaches()
 })
 </script>
 
