@@ -1,0 +1,28 @@
+schema_version = "1.0.0"
+
+id = "Launch_Render_Kit"
+name = "Launch Render Kit"
+version = "0.4.3"
+tagline = "Render variables, autosave, video, batch, proxy, region tools"
+maintainer = "John Einselen <jeinselen@gmail.com>"
+website = "https://github.com/jeinselen/Blender-RenderKit"
+support = "https://github.com/jeinselen/Blender-RenderKit/issues"
+license = ["SPDX:GPL-3.0-or-later"]
+type = "add-on"
+tags = ["3D View", "Bake", "Camera", "Compositing", "Node", "Material", "Pipeline", "Render", "Scene"]
+blender_version_min = "5.2.0"
+
+[permissions]
+files = "Saving videos, incremental images, and render time logs"
+network = "Sending Pushover notifications when renders complete"
+clipboard = "Copy and paste output variables"
+
+[build]
+paths_exclude_pattern = [
+	"__pycache__/",
+	"*.pyc",
+	"/.git/",
+	"/*.zip",
+	".DS_Store",
+	"**/.DS_Store",
+]
