@@ -710,20 +710,88 @@ def tesseract_ocr(path: Path, requested_languages: str) -> dict[str, Any]:
     return {"backend": f"tesseract:{languages}", "width": width, "height": height, "items": items}
 
 
-def prepare_local_image(path: Path, tmp_dir: Path, index: int) -> Path:
-    if path.suffix.lower() != ".svg":
-        return path
-    converted = tmp_dir / f"converted-{index}.png"
-    if shutil.which("magick"):
-        subprocess.run(["magick", str(path), str(converted)], check=True, capture_output=True)
-        return converted
-    if sys.platform == "darwin" and shutil.which("sips"):
-        subprocess.run(
-            ["sips", "-s", "format", "png", str(path), "--out", str(converted)],
-            check=True, capture_output=True,
+SVG_CONVERTER_IMAGEMAGICK = "imagemagick"
+SVG_CONVERTER_SIPS = "sips"
+SVG_CONVERTER_LABELS = {
+    SVG_CONVERTER_IMAGEMAGICK: "ImageMagick（magick）",
+    SVG_CONVERTER_SIPS: "macOS sips",
+}
+
+
+def svg_setup_hint() -> str:
+    if sys.platform == "darwin":
+        return (
+            "请安装 ImageMagick（brew install imagemagick，提供 magick 命令），"
+            "或确认系统自带 sips 在 PATH 中（可尝试 xcrun sips）后重试。"
         )
-        return converted
-    raise RuntimeError("Local SVG OCR requires ImageMagick")
+    if sys.platform == "win32":
+        return (
+            "请安装 ImageMagick 并在安装时勾选 Add application directory to your PATH "
+            "（例如 winget install ImageMagick.ImageMagick），重新打开终端后重试。"
+        )
+    return (
+        "请安装 ImageMagick（例如 Ubuntu/Debian：sudo apt install imagemagick），"
+        "确认 magick 命令在 PATH 中后重试。"
+    )
+
+
+def _command_text(exc: Exception) -> str:
+    output = getattr(exc, "stderr", b"") or getattr(exc, "stdout", b"") or b""
+    if isinstance(output, bytes):
+        output = output.decode("utf-8", errors="replace")
+    return safe_error(output.strip() or str(exc))[:160]
+
+
+def prepare_local_image(path: Path, tmp_dir: Path, index: int) -> tuple[Path, str | None]:
+    """Prepare an image for local OCR.
+
+    Returns ``(path_to_analyze, converter)`` where ``converter`` is ``None`` for
+    non-SVG inputs (passed through untouched) or the name of the tool that
+    rasterized an SVG into a temporary PNG. Conversion tools are tried in a
+    fixed order: ImageMagick first, then macOS ``sips``. The per-index output
+    name keeps parallel jobs from overwriting each other; the file lives inside
+    the caller-managed temporary directory and is cleaned up with it.
+    """
+    if path.suffix.lower() != ".svg":
+        return path, None
+
+    converted = tmp_dir / f"converted-{index}.png"
+    attempts: list[str] = []
+
+    magick = shutil.which("magick")
+    if magick:
+        try:
+            subprocess.run([magick, str(path), str(converted)], check=True, capture_output=True)
+            if converted.is_file() and converted.stat().st_size > 0:
+                return converted, SVG_CONVERTER_IMAGEMAGICK
+            attempts.append("imagemagick: conversion produced no output file")
+        except (OSError, subprocess.SubprocessError) as exc:
+            attempts.append(f"imagemagick: {_command_text(exc)}")
+
+    if sys.platform == "darwin":
+        sips = shutil.which("sips")
+        if sips:
+            try:
+                subprocess.run(
+                    [sips, "-s", "format", "png", str(path), "--out", str(converted)],
+                    check=True,
+                    capture_output=True,
+                )
+                if converted.is_file() and converted.stat().st_size > 0:
+                    return converted, SVG_CONVERTER_SIPS
+                attempts.append("sips: conversion produced no output file")
+            except (OSError, subprocess.SubprocessError) as exc:
+                attempts.append(f"sips: {_command_text(exc)}")
+
+    detail = "; ".join(attempts)
+    message = (
+        "SVG 本地分析需要先转换为 PNG，但 ImageMagick 与 macOS sips 均不可用或转换失败。"
+        + svg_setup_hint()
+    )
+    if detail:
+        # Diagnostic detail last so the actionable hint keeps the leading space.
+        message += f" 诊断信息：{detail}"
+    raise RuntimeError(message)
 
 
 def local_ocr(path: Path, backend: str, languages: str) -> tuple[dict[str, Any], list[str]]:
@@ -762,7 +830,7 @@ def local_setup_hint() -> str:
 
 
 def local_result(path: Path, tmp_dir: Path, index: int, backend: str, languages: str) -> Result:
-    prepared = prepare_local_image(path, tmp_dir, index)
+    prepared, svg_converter = prepare_local_image(path, tmp_dir, index)
     ocr, errors = local_ocr(prepared, backend, languages)
     text = "\n".join(
         item.get("text", "").strip()
@@ -811,6 +879,14 @@ def local_result(path: Path, tmp_dir: Path, index: int, backend: str, languages:
         "> 未使用云端多模态模型；结果来自系统计算机视觉或 OCR，不等同于完整语义理解。",
         "",
         f"- 尺寸：{ocr.get('width', 0)} × {ocr.get('height', 0)}",
+        *(
+            [
+                "- SVG 转换："
+                f"{SVG_CONVERTER_LABELS.get(svg_converter, svg_converter)} → 临时 PNG"
+            ]
+            if svg_converter
+            else []
+        ),
         f"- 本地后端：{ocr['backend']}",
         *([f"- 降级：{'；'.join(errors)}"] if errors else []),
         "",
@@ -823,7 +899,12 @@ def local_result(path: Path, tmp_dir: Path, index: int, backend: str, languages:
         "## 文字块",
         "\n".join(blocks) or "- 未识别到文字",
     ])
-    attempts = [{"provider": "local", "status": "success", "detail": ocr["backend"]}]
+    detail = (
+        f"svg:{svg_converter} -> {ocr['backend']}"
+        if svg_converter
+        else ocr["backend"]
+    )
+    attempts = [{"provider": "local", "status": "success", "detail": detail}]
     return Result(report, f"local:{ocr['backend']}", "", attempts)
 
 

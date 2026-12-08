@@ -55,6 +55,7 @@ Windows 私有配置位于 `%APPDATA%\see\config.env`；macOS/Linux 位于 `~/.c
 - macOS：系统 Vision OCR；有 Swift 时增加场景/人物/人脸/条码/图形结构 → Tesseract
 - Windows：Windows OCR → Tesseract
 - Linux：Tesseract
+- SVG 不能直接交给视觉/OCR 后端：本地分析先按 ImageMagick（`magick`）→ macOS `sips` 的顺序转换为临时 PNG，再送入上述后端；两者均不可用时会给出按平台区分的安装提示。转换文件按输入序号隔离、随本次临时目录清理，报告中记录「SVG 转换」方式与最终「本地后端」。非 SVG 图片与云端路由不做转换。
 
 本地后端报错时先运行 `python3 scripts/onboard.py --status`。macOS 10.15+ 不需要 Xcode；Windows 需要安装系统 OCR 语言；Linux 需要安装 Tesseract。
 
