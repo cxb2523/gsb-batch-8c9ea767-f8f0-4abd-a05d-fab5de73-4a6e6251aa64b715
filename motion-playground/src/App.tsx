@@ -1,5 +1,5 @@
 import {useOverlayFile} from "./hooks/useOverlayFile";
-import {switchRatioLayout} from './overlay/ratioLayout';
+import {switchRatioLayout, commitLayoutByRatio} from './overlay/ratioLayout';
 import {swapCardParams} from "./overlay/cardKind";
 import {ProjectFonts} from './components/ProjectFonts';
 import {newProject, projectDocument} from './overlay/project';
@@ -724,6 +724,8 @@ export default function App() {
   // 改选中卡的参数:必须用函数式 setOverlay。
   // 以前是 setOverlay({...overlay, …}),连着调 N 次会 N 次都从同一份旧
   // overlay 出发 —— 只有最后一个 key 生效。
+  // 布局四键(offsetX/offsetY/scale/captionY)合并后立刻同步进「当前画幅」
+  // 的 layoutByRatio:面板改值属于当前画幅的微调,切走再切回才能原样恢复。
   const patchCardParams = (patch: Record<string, unknown>) => {
     if (!selCardId) return;
     pushHistory();
@@ -732,7 +734,12 @@ export default function App() {
         ? {
             ...o,
             cards: o.cards.map((c) =>
-              c.id === selCardId ? { ...c, params: { ...c.params, ...patch } } : c,
+              c.id === selCardId
+                ? {
+                    ...c,
+                    params: commitLayoutByRatio({ ...c.params, ...patch }, o.ratio ?? "h"),
+                  }
+                : c,
             ),
           }
         : o,
@@ -837,7 +844,9 @@ export default function App() {
     });
   };
 
-  // 画布直接拖拽/滚轮:给卡片参数打补丁(不触发重放)
+  // 画布直接拖拽/滚轮:给卡片参数打补丁(不触发重放)。
+  // 布局键的补丁同样实时写进当前画幅的 layoutByRatio,
+  // 拖动/滚轮产生的微调不等到切换才落记录。
   const handleNudge = (cardId: string | null, patch: Record<string, number>) => {
     if (cardId) {
       pushHistory();
@@ -846,7 +855,12 @@ export default function App() {
           ? {
               ...o,
               cards: o.cards.map((c) =>
-                c.id === cardId ? { ...c, params: { ...c.params, ...patch } } : c,
+                c.id === cardId
+                  ? {
+                      ...c,
+                      params: commitLayoutByRatio({ ...c.params, ...patch }, o.ratio ?? "h"),
+                    }
+                  : c,
               ),
             }
           : o,
