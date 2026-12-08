@@ -51,9 +51,7 @@ const animator = new Animator(RIGS);
 const sound = new Soundscape(scene);
 const life = new LifeLayer(lifeCanvas, camera, scene);
 life.animator = animator;
-const afterFrameQueue: (() => void)[] = [];
-const afterFrame = (fn: () => void) => afterFrameQueue.push(fn);
-const shutters = new Shutters({ camera, renderer, post, scene, afterFrame });
+const shutters = new Shutters({ camera, post, scene });
 
 const ui = new UI({
   root: document.getElementById('ui')!, camera, renderer, post, scene,
@@ -67,21 +65,27 @@ const ui = new UI({
     onStoryOpen(p) { sound.focus(p.id); sound.cue('poi'); },
     onStoryClose() { sound.focus(null); },
     onMotion(on) { life.enabled = on && !ui.closed; animator.enabled = on; },
-    async onWings() {
-      if (shutters.busy) return;
-      const closing = shutters.state === 'open';
-      if (closing) { ui.setClosed(true); life.enabled = false; }
-      await shutters.toggle();
-      if (!closing) { ui.setClosed(false); life.enabled = post.life > 0; }
+    onWings() {
+      // The controller retargets a 0.6 s fold on every click, so rapid clicks are all
+      // honoured and settle at the same state as a single click (odd = shut).
+      const closing = shutters.target === 0;
+      ui.setClosed(closing);
+      life.enabled = !closing && post.life > 0;
+      void shutters.toggle();
     },
     onStrokeView(on) {
       renderer.tiles.setStrokeView(on);
       ui.miniImg = null;
-      shutters.setStrokeView(on);
+      void shutters.setStrokeView(on);
     },
     extraStrokes: () => shutters.strokes,
   },
 });
+// Once a retargeted fold finally settles, sync the UI and the living layer to the real state.
+shutters.onSettle = (closed) => {
+  ui.setClosed(closed);
+  life.enabled = !closed && post.life > 0;
+};
 
 const keyTick = attachInput(canvas, camera, {
   onTap: (sx, sy) => ui.tap(sx, sy),
@@ -130,7 +134,6 @@ function loop(now: number) {
   }
   post.setRigs(ui.closed ? [] : animator.frame(camera, renderer.time, dt, life.pointer));
   renderer.frame(now, dt);
-  while (afterFrameQueue.length) afterFrameQueue.shift()!();
   life.frame(dt, renderer.time);
   shutters.frame();
   ui.update();

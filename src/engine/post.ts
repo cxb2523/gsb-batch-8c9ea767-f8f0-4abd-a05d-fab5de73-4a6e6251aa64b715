@@ -1,5 +1,10 @@
 // Post pass: brings the painted scene to life (water, fire, foliage, sky, animated figures),
 // ages it (craquelure, varnish), and paints the frames, hinges and the dark board around it.
+// It also owns the closing shutters: u_fold (0 open .. 1 closed, ~0.6 s eased) drives the
+// wing coverage rects that are used for BOTH the mask classification and the wing paint,
+// so the centre scene can never leak past a wing edge. The wings sample an independent
+// grisaille stroke atlas (u_wing); when that atlas is missing u_wingOn=0 and the same
+// coverage rects are painted solid neutral gray.
 import { createProgram } from './gl.ts';
 import { WORLD_W, WORLD_H } from '../world.ts';
 import type { Vec2 } from '../world.ts';
@@ -15,6 +20,7 @@ const FS = `#version 300 es
 precision highp float;
 uniform sampler2D u_scene;
 uniform sampler2D u_fx;
+uniform sampler2D u_wing;   // independent grisaille stroke atlas: both wings side by side
 uniform vec2 u_view;       // physical px
 uniform vec3 u_cam;        // cx, cy (world), k = physical px per world px
 uniform vec3 u_rest;       // the same at rest: the frame and the board stay drawn here (camera.ts)
@@ -33,7 +39,10 @@ uniform vec4 u_ring;       // cavalcade: centre x, y, outer rx, ry (world px)
 uniform vec2 u_ringIn;     // pool inside the cavalcade: rx, ry
 uniform vec3 u_deep[48];   // story-point hotspots painted from the full-resolution scan (real cracks)
 uniform float u_deepOn;    // 1 when the view is at a level that shows those deep strokes
-uniform float u_hideWings; // 1 while the shutters are closed: the wings are not on the board
+uniform float u_hideWings;  // 1 once the shutters are fully closed (settled state)
+uniform float u_fold;      // eased fold 0 (three panels) .. 1 (wings cover the centre), ~0.6 s
+uniform float u_wingOn;    // 1: u_wing holds the painted grisaille atlas; 0: solid gray fallback
+uniform float u_wingGray;  // 1: grade the atlas to achromatic grisaille; 0: stroke-view colours
 // Animated figures (src/living/rigs.ts): up to 16 active rigs, motion evaluated on the CPU.
 uniform vec4 u_rigA[16];   // region centre x, y, radii rx, ry (world px)
 uniform vec4 u_rigB[16];   // cos, sin of region angle, feather, kind (1 rotate, 2 translate, 3 scale)
@@ -122,20 +131,23 @@ vec3 frame(vec2 w, vec4 R, float FW, out float a) {
 }
 
 // Everything around the painted panels: the board, the triptych's drop shadow, the frames
-// (nearest panel wins between the wings) and the iron hinges in the gaps.
-vec3 surround(vec2 w, float k, bool closed) {
+// (nearest panel wins between the wings) and the iron hinges in the gaps. While the shutters
+// fold (fold > 0) only the centre frame stays on the board; the moving wing frames and
+// hinges are painted with the leaves themselves in wingColor().
+vec3 surround(vec2 w, float k, float fold) {
   vec3 col = board(w, k);
   float FW = 1500.0;
+  bool folded = fold > 0.0005;
   float best = 1e9; int bi = 0;
   for (int i = 0; i < 3; i++) {
-    if (closed && i != 1) continue;
+    if (folded && i != 1) continue;
     vec4 R = u_panels[i];
     vec2 q = max(vec2(R.x - w.x, R.y - w.y), vec2(w.x - R.z, w.y - R.w));
     float d = max(q.x, q.y);
     if (d < best) { best = d; bi = i; }
   }
   // drop shadow of the triptych on the board
-  vec4 all = closed ? vec4(u_panels[1].x - FW, u_panels[1].y - FW, u_panels[1].z + FW, u_panels[1].w + FW)
+  vec4 all = folded ? vec4(u_panels[1].x - FW, u_panels[1].y - FW, u_panels[1].z + FW, u_panels[1].w + FW)
                     : vec4(u_panels[0].x - FW, u_panels[0].y - FW, u_panels[2].z + FW, u_panels[2].w + FW);
   vec2 sh = max(vec2(all.x - w.x, all.y - (w.y - 900.0)), vec2(w.x - all.z, (w.y - 900.0) - all.w));
   float sd = max(sh.x, sh.y);
@@ -143,9 +155,9 @@ vec3 surround(vec2 w, float k, bool closed) {
   float a;
   vec3 fc = frame(w, u_panels[bi], FW, a);
   col = mix(col, fc, a);
-  // iron hinges in the gaps between the wings
+  // iron hinges in the gaps between the wings (open layout only)
   for (int h = 0; h < 2; h++) {
-    if (closed) break;
+    if (folded) break;
     float gx = h == 0 ? (u_panels[0].z + u_panels[1].x) * 0.5 : (u_panels[1].z + u_panels[2].x) * 0.5;
     for (int j = 0; j < 3; j++) {
       float gy = mix(u_panels[1].y, u_panels[1].w, j == 0 ? 0.12 : j == 1 ? 0.5 : 0.88);
@@ -163,13 +175,143 @@ vec3 surround(vec2 w, float k, bool closed) {
   return col;
 }
 
+// ---------- folding shutters ----------
+// Coverage rect of wing i (0 = left/Eden side, 1 = right/Hell side) at u_fold.
+// Open end: the wing's own painted panel rect (u_panels[0] / u_panels[2]).
+// Closed end: the left/right half of the centre panel, so the two covers tile the centre
+// exactly at fold = 1 and the closed screenshot is all wing pixels.
+// This ONE function defines both the mask (wingIndex) and the paint domain (wingColor):
+// whatever it covers is drawn as a wing and never samples u_scene, so there is no seam
+// where the centre painting could leak out during the transition.
+vec4 wingCover(int i) {
+  vec4 C = u_panels[1];
+  float mid = (C.x + C.z) * 0.5;
+  vec4 closed = i == 0 ? vec4(C.x, C.y, mid, C.w) : vec4(mid, C.y, C.z, C.w);
+  vec4 open = i == 0 ? u_panels[0] : u_panels[2];
+  return mix(open, closed, u_fold);
+}
+int wingIndex(vec2 w) {
+  for (int i = 0; i < 2; i++) {
+    vec4 Q = wingCover(i);
+    if (w.x >= Q.x && w.x <= Q.z && w.y >= Q.y && w.y <= Q.w) return i;
+  }
+  return -1;
+}
+// The moving hinge line: from the open gap edge of the wing to the centre panel's outer
+// edge where the shutter mounts when shut. It stays inside the cover rect at every fold.
+float hingeX(int i) {
+  vec4 C = u_panels[1];
+  return i == 0 ? mix(u_panels[0].z, C.x, u_fold) : mix(u_panels[2].x, C.z, u_fold);
+}
+
+vec3 wingGold(vec2 w) {
+  return mix(vec3(0.42, 0.3, 0.12), vec3(0.85, 0.68, 0.36), fbm(w / 300.0));
+}
+
+// The complete wing leaf at fragment w: procedural oak frame + gilt lines + the grisaille
+// sight (atlas strokes, or a solid neutral-gray fallback when the atlas failed to load),
+// plus the three iron hinge knuckles riding the moving hinge line.
+vec3 wingColor(vec2 w, int i) {
+  vec4 Q = wingCover(i);
+  float Qw = Q.z - Q.x, Qh = Q.w - Q.y;
+  vec2 q = (w - Q.xy) / vec2(Qw, Qh);
+  float edge = min(min(w.x - Q.x, Q.z - w.x), min(w.y - Q.y, Q.w - w.y)); // inside distance
+
+  // Dark oak leaf with a diagonal gradient and vertical grain (mirrors paintFrame()).
+  vec3 oakDark = vec3(0.051, 0.043, 0.039); // #0d0b0a
+  vec3 oakLite = vec3(0.114, 0.094, 0.078); // #1d1814
+  vec3 col = mix(oakLite, oakDark, clamp(q.x * 0.65 + q.y * 0.35, 0.0, 1.0));
+  float grain = fbm(vec2(w.x / 2600.0, w.y / 90.0)) * 0.6 + fbm(vec2(w.x / 400.0, w.y / 22.0)) * 0.25;
+  float rings = sin(w.y / 55.0 + fbm(w / 900.0) * 9.0) * 0.5 + 0.5;
+  col *= 0.82 + 0.28 * grain * (0.85 + 0.15 * rings);
+
+  // Outer gilt line and the dark outer lip.
+  float outerGilt = smoothstep(390.0, 300.0, edge) * (1.0 - smoothstep(170.0, 110.0, edge));
+  col = mix(col, wingGold(w) * (0.55 + 0.6 * fbm(w / 900.0)), outerGilt * 0.9);
+  col *= mix(0.5, 1.0, smoothstep(0.0, 70.0, edge));
+
+  // The painted sight: the exterior's native 700/702 x 1700 proportions, letterboxed.
+  float halfSrc = i == 0 ? 700.0 : 702.0;
+  float sightH = Qh * 0.92;
+  float sightW = sightH * (halfSrc / 1700.0);
+  vec4 S = vec4((Q.x + Q.z) * 0.5 - sightW * 0.5, Q.y + Qh * 0.04,
+               (Q.x + Q.z) * 0.5 + sightW * 0.5, Q.y + Qh * 0.04 + sightH);
+  float ds = max(max(S.x - w.x, w.x - S.z), max(S.y - w.y, w.y - S.w)); // >0 outside the sight
+  bool inSight = w.x >= S.x && w.x <= S.z && w.y >= S.y && w.y <= S.w;
+
+  // Black mat around the sight, then its gilt frame.
+  float mat = 1.0 - smoothstep(300.0, 470.0, ds);
+  col = mix(col, vec3(0.012, 0.011, 0.010), mat * 0.92);
+  float sightGilt = smoothstep(320.0, 230.0, ds) * (1.0 - smoothstep(130.0, 60.0, ds));
+  col = mix(col, wingGold(w) * 0.9, sightGilt);
+
+  if (inSight) {
+    vec2 sq = (w - S.xy) / (S.zw - S.xy); // 0..1, y down within the sight
+    vec3 paint;
+    if (u_wingOn > 0.5) {
+      // The atlas canvas holds both upright halves side by side at 2x source resolution.
+      float u0 = i == 0 ? 0.0 : 700.0 / 1402.0;
+      float uw = i == 0 ? 700.0 / 1402.0 : 1402.0 / 1402.0 - 700.0 / 1402.0;
+      vec2 tuv = vec2(u0 + sq.x * uw, sq.y); // upright composite: top of sight = v 0
+      paint = texture(u_wing, tuv).rgb;
+      if (u_wingGray > 0.5) {
+        // The exterior is a grisaille: force achromatic even if a fixture atlas has tint.
+        float l = dot(paint, vec3(0.299, 0.587, 0.114));
+        paint = vec3(l);
+      }
+      // faint varnish sheen so the brush atlas sits in the same aged surface
+      paint *= vec3(1.02, 1.0, 0.97);
+    } else {
+      // Atlas missing/blocked: solid neutral gray with only a whisper of paper/brush noise.
+      float g = 0.46 + 0.035 * fbm(w / 2200.0) + 0.018 * vnoise(w / 220.0);
+      paint = vec3(g);
+    }
+    // inner shadow where the sight meets its frame
+    float se = min(min(w.x - S.x, S.z - w.x), min(w.y - S.y, S.w - w.y));
+    paint *= mix(0.5, 1.0, smoothstep(0.0, 320.0, se));
+    col = paint;
+  }
+
+  // Iron hinges riding the moving hinge line (three per leaf, as on the open layout).
+  float hx = hingeX(i);
+  for (int j = 0; j < 3; j++) {
+    float hy = mix(Q.y, Q.w, j == 0 ? 0.12 : j == 1 ? 0.5 : 0.88);
+    vec2 hp = (w - vec2(hx, hy)) / vec2(1050.0, 2600.0);
+    float box = max(abs(hp.x), abs(hp.y));
+    if (box < 0.5) {
+      float knuckle = smoothstep(0.12, 0.0, abs(hp.x));
+      vec3 iron = vec3(0.09, 0.085, 0.08) * (0.7 + 0.6 * fbm(w / 120.0)) + knuckle * 0.12;
+      iron += smoothstep(0.05, 0.0, abs(length(hp - vec2(0.0, 0.32)) - 0.06)) * 0.15;
+      iron += smoothstep(0.05, 0.0, abs(length(hp - vec2(0.0, -0.32)) - 0.06)) * 0.15;
+      col = mix(col, iron, smoothstep(0.5, 0.46, box));
+    }
+  }
+
+  // Fake swing lighting: the turning leaf catches light differently across its span,
+  // plus a contact shadow along the pivot. Kept achromatic-safe (multiplies luminance).
+  float turn = 0.94 + 0.06 * cos((q.x - 0.5) * 3.14159 + u_fold * 3.14159 * 0.5);
+  col *= turn;
+  col *= 1.0 - 0.16 * exp(-abs(w.x - hx) / 900.0);
+  return col;
+}
+
 void main() {
   vec2 frag = gl_FragCoord.xy;
   vec2 sp = vec2(frag.x, u_view.y - frag.y);                  // screen px, y down
+  float fold = u_fold;
+  bool folding = fold > 0.0005;
   bool closed = u_hideWings > 0.5;
   // the frame stays where it rests: outside its opening, draw it and the board at rest
   vec2 wr = u_rest.xy + (sp - u_view * 0.5) / u_rest.z;
   vec4 F = u_open;
+
+  // The shutters are leaves of the fixed frame object: resolve their coverage in rest
+  // world coordinates before the opening test. Same rects as the panel classification.
+  if (folding) {
+    int wi = wingIndex(wr);
+    if (wi >= 0) { o = vec4(wingColor(wr, wi), 1.0); return; }
+  }
+
   if (sp.x < F.x || sp.x > F.z || sp.y < F.y || sp.y > F.w) {
     if (u_hug > 0.5) {
       // a plain frame round the opening, measured in world px at rest like the others
@@ -177,18 +319,26 @@ void main() {
       float a;
       vec3 fc = frame(q, F / u_rest.z, 1500.0, a);
       o = vec4(mix(board(q, u_rest.z), fc, a), 1.0);
-    } else o = vec4(surround(wr, u_rest.z, closed), 1.0);
+    } else o = vec4(surround(wr, u_rest.z, fold), 1.0);
     return;
   }
 
   vec2 w = u_cam.xy + (sp - u_view * 0.5) / u_cam.z;         // world px
   float k = u_cam.z;
 
+  // Camera moved mid-swing: keep the mask glued to the panel world with the same rects.
+  if (folding) {
+    int wi = wingIndex(w);
+    if (wi >= 0) { o = vec4(wingColor(w, wi), 1.0); return; }
+  }
+
   // which panel; between the wings, their frames and hinges move with the painting
   int pi = -1;
   for (int i = 0; i < 3; i++) { vec4 R = u_panels[i]; if (w.x >= R.x && w.x <= R.z && w.y >= R.y && w.y <= R.w) pi = i; }
-  if (closed && pi != 1) pi = -1;
-  if (pi < 0) { o = vec4(surround(w, k, closed), 1.0); return; }
+  // While the shutters swing the two side panels ARE the moving leaves: their colour
+  // interiors are replaced by the wing pass; only the centre may still sample the scene.
+  if (folding && pi != 1) pi = -1;
+  if (pi < 0) { o = vec4(surround(w, k, fold), 1.0); return; }
 
   vec2 uvw = w / u_world;
   vec4 fx = texture(u_fx, uvw);
@@ -349,6 +499,10 @@ export class Post {
   vao: WebGLVertexArrayObject;
   panels: Float32Array;
   fx: WebGLTexture | null; // the effects map, once loaded
+  wingTex: WebGLTexture | null; // the grisaille wing atlas, once loaded
+  grayTex: WebGLTexture; // neutral gray fallback bound to u_wing when the atlas is missing
+  wingReady: boolean;
+  wingGray: number; // 1 = achromatic grisaille grade, 0 = stroke-view colours
   age: number; // craquelure and varnish, 0..1
   life: number; // animation, 0..1
   flash: number;
@@ -360,7 +514,8 @@ export class Post {
   ring: [number, number, number, number];
   deep: Float32Array;
   ringIn: [number, number];
-  hideWings: number;
+  hideWings: number; // settled closed flag (u_hideWings)
+  fold: number; // continuous eased fold 0 open .. 1 closed (u_fold)
   rigA: Float32Array; rigB: Float32Array; rigC: Float32Array;
   rigN: number;
 
@@ -378,6 +533,17 @@ export class Post {
     const inset = 140;
     scene.panels.forEach((p, i) => this.panels.set([p.x0 + inset, p.y0 + inset, p.x1 - inset, p.y1 - inset], i * 4));
     this.fx = null;
+    this.wingTex = null;
+    this.wingReady = false;
+    this.wingGray = 1;
+    // 2x2 mid-gray texture so u_wing is always bound to a complete texture
+    this.grayTex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, this.grayTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 2, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([118, 118, 118, 255, 118, 118, 118, 255, 118, 118, 118, 255, 118, 118, 118, 255]));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     this.age = 1;
     this.life = 1;
     this.flash = 0;
@@ -396,6 +562,7 @@ export class Post {
     scene.pois.filter((p) => !p.overview).slice(0, 48).forEach((p, i) => this.deep.set([p.x, p.y, p.r * 1.15], i * 3));
     this.ringIn = [0.074 * W, 0.034 * H];
     this.hideWings = 0;
+    this.fold = 0;
     this.rigA = new Float32Array(64); this.rigB = new Float32Array(64); this.rigC = new Float32Array(64);
     this.rigN = 0;
   }
@@ -429,6 +596,22 @@ export class Post {
     this.fx = t;
   }
 
+  // Upload the upright wing atlas canvas (WingAtlas) into the post GL context.
+  setWingCanvas(canvas: HTMLCanvasElement): void {
+    const gl = this.gl;
+    if (!this.wingTex) this.wingTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.wingTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); // the canvas is already upright
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.wingReady = true;
+  }
+
   // Lightning over Hell: irregular double flickers. Returns true when a strike starts.
   tickFlash(time: number): boolean {
     let struck = false;
@@ -460,6 +643,9 @@ export class Post {
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.fx);
     gl.uniform1i(u.u_fx, 1);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, this.wingReady && this.wingTex ? this.wingTex : this.grayTex);
+    gl.uniform1i(u.u_wing, 2);
     gl.uniform2f(u.u_view, scene.w, scene.h);
     gl.uniform3f(u.u_cam, c.cx, c.cy, c.scale * info.dpr);
     gl.uniform3f(u.u_rest, c.rest.cx, c.rest.cy, c.rest.scale * info.dpr);
@@ -480,6 +666,9 @@ export class Post {
     gl.uniform3fv(u.u_deep, this.deep);
     gl.uniform1f(u.u_deepOn, info.zr >= 7 ? 1 : 0);
     gl.uniform1f(u.u_hideWings, this.hideWings);
+    gl.uniform1f(u.u_fold, this.fold);
+    gl.uniform1f(u.u_wingOn, this.wingReady ? 1 : 0);
+    gl.uniform1f(u.u_wingGray, this.wingGray);
     gl.uniform4fv(u.u_rigA, this.rigA);
     gl.uniform4fv(u.u_rigB, this.rigB);
     gl.uniform4fv(u.u_rigC, this.rigC);

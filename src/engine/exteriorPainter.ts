@@ -25,9 +25,11 @@ export class ExteriorPainter {
   total: number;
   drawn: number;
   strokeView: boolean;
+  ground: readonly [number, number, number];
 
-  constructor(width: number) {
+  constructor(width: number, ground: readonly [number, number, number] = GROUND) {
     this.k = width / EXT_W; // canvas px per source px
+    this.ground = ground;
     this.canvas = document.createElement('canvas');
     this.canvas.width = Math.round(EXT_W * this.k);
     this.canvas.height = Math.round(EXT_H * this.k);
@@ -46,7 +48,7 @@ export class ExteriorPainter {
   reset(): void {
     const gl = this.gl;
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-    gl.clearColor(GROUND[0] / 255, GROUND[1] / 255, GROUND[2] / 255, 1);
+    gl.clearColor(this.ground[0] / 255, this.ground[1] / 255, this.ground[2] / 255, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     this.drawn = 0;
   }
@@ -79,7 +81,7 @@ export class ExteriorPainter {
     this.files = (jobs as ExtFile[]).sort((a, b) => a.z - b.z || a.y - b.y || a.x - b.x); // every job is loaded now
     this.total = this.files.reduce((s, f) => s + f.count, 0);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-    gl.clearColor(GROUND[0] / 255, GROUND[1] / 255, GROUND[2] / 255, 1);
+    gl.clearColor(this.ground[0] / 255, this.ground[1] / 255, this.ground[2] / 255, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
   }
 

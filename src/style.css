@@ -180,12 +180,8 @@ body.reading .zoom { right: calc(var(--story-w) + 2 * var(--margin)); }
 .minimap.away, body.reading .minimap { opacity: 0; transform: translateY(6px); pointer-events: none; }
 .minimap canvas { position: static; width: calc(2 * var(--col) + var(--gutter) - 10px); height: auto; display: block; cursor: pointer; border-radius: 1px; }
 
-/* ---------- closed shutters (wings) ---------- */
-.shutters { position: fixed; inset: 0; pointer-events: none; }
-.shutters .shutter { position: absolute; transform-style: preserve-3d; will-change: transform; }
-.shutters .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
-.shutters .face.back { transform: rotateY(180deg); }
-.shutters .face canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* The shutters and their grisaille wings are painted inside the WebGL2 post pass
+   (src/engine/post.ts, src/ui/shutters.ts); no DOM overlay is used. */
 
 /* ---------- tablets and phones: the story is a sheet at the foot of the screen ---------- */
 @media (max-width: 768px) {
